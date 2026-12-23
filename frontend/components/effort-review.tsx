@@ -17,15 +17,16 @@ export function EffortReview() {
       return dayKey(date);
     }),
     week = dates.slice(-7),
-    max = Math.max(60, ...week.map((d) => days[d] || 0));
+    max = Math.max(60, ...week.map((d) => days[d] || 0)),
+    filteredLogs = logs.filter((l) => !filter || dailySeconds([l])[filter]);
   return (
     <>
       <div className="study-totals" aria-label="学习时长">
-        <span>
+        <span className="study-total-pill is-primary">
           学习合计 <strong>{clock(seconds + watch)}</strong>
         </span>
-        <span>练习 {clock(seconds)}</span>
-        <span>看课 {clock(watch)}</span>
+        <span className="study-total-pill">练习 {clock(seconds)}</span>
+        <span className="study-total-pill">看课 {clock(watch)}</span>
       </div>
       <div className="stat-grid">
         <article>
@@ -43,12 +44,22 @@ export function EffortReview() {
       </div>
       <div className="review-grid">
         <section className="review-panel">
-          <h2>最近十二周</h2>
+          <div className="review-panel-head">
+            <h2>最近十二周</h2>
+            <div className="heat-legend" aria-hidden="true">
+              <span>少</span>
+              <i className="heat-swatch level-0" />
+              <i className="heat-swatch level-1" />
+              <i className="heat-swatch level-2" />
+              <i className="heat-swatch level-3" />
+              <span>多</span>
+            </div>
+          </div>
           <div className="heatmap">
             {dates.map((d) => (
               <a
                 key={d}
-                className={`heat-cell level-${!days[d] ? 0 : days[d] < 300 ? 1 : days[d] < 900 ? 2 : 3}`}
+                className={`heat-cell level-${!days[d] ? 0 : days[d] < 300 ? 1 : days[d] < 900 ? 2 : 3} ${filter === d ? "is-active" : ""}`}
                 data-day={d}
                 href={`#history?day=${d}`}
                 aria-label={`${d}，练习 ${clock(days[d] || 0)}`}
@@ -62,7 +73,9 @@ export function EffortReview() {
           </div>
         </section>
         <section className="review-panel">
-          <h2>最近七天</h2>
+          <div className="review-panel-head">
+            <h2>最近七天</h2>
+          </div>
           <div className="week-bars" aria-label="最近七天练习时长">
             {week.map((d) => (
               <div className="bar-column" key={d}>
@@ -89,29 +102,47 @@ export function EffortReview() {
           </div>
         </section>
       </div>
-      <section className="review-panel">
-        <h2>{filter || "最近练习"}</h2>
-        {filter && <a href="#history">全部记录</a>}
-        {logs
-          .filter((l) => !filter || dailySeconds([l])[filter])
-          .map((l) => (
-            <a
-              className="session-row"
-              key={l.id}
-              href={`#history?session=${l.id}`}
-            >
-              <span>
-                {new Date(l.practicedAt).toLocaleString("zh-CN")}
-                <strong>{shortTitle(lesson(l.entryId))}</strong>
-              </span>
-              <span>
-                {clock(l.minutes * 60)}
-                {l.bpm ? ` · ${l.bpm} BPM` : ""}
-                {l.outcome ? ` · ${OUTCOMES[l.outcome]}` : ""}
-              </span>
-            </a>
-          ))}
-      </section>
+      {logs.length > 0 && (
+        <section className="review-panel">
+          <div className="review-panel-head">
+            <h2>{filter ? `${filter} 练习记录` : "最近练习"}</h2>
+            {filter && (
+              <a className="button secondary compact" href="#history">
+                全部记录
+              </a>
+            )}
+          </div>
+          {filteredLogs.length ? (
+            filteredLogs.map((l) => (
+              <a
+                className="session-row"
+                key={l.id}
+                href={`#history?session=${l.id}`}
+              >
+                <span className="session-row-main">
+                  <strong>{shortTitle(lesson(l.entryId))}</strong>
+                  <small>{new Date(l.practicedAt).toLocaleString("zh-CN")}</small>
+                </span>
+                <span className="session-row-stats">
+                  <span className="session-stat-time">
+                    {clock(l.minutes * 60)}
+                  </span>
+                  {l.bpm && (
+                    <span className="session-stat-tag">{l.bpm} BPM</span>
+                  )}
+                  {l.outcome && (
+                    <span className={`session-stat-tag is-${l.outcome}`}>
+                      {OUTCOMES[l.outcome]}
+                    </span>
+                  )}
+                </span>
+              </a>
+            ))
+          ) : (
+            <p className="manage-empty">这一天没有练习记录</p>
+          )}
+        </section>
+      )}
     </>
   );
 }

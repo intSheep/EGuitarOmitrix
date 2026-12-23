@@ -5,6 +5,7 @@ for (const [width,height] of [[1440,900],[1280,720],[800,600],[390,560]]) {
   await page.addInitScript(()=>{window.eguitarDesktop={platform:'darwin',updatesSupported:false,checkUpdates:async()=>{}};});
   await page.goto('/#practice?view=lesson');
   await page.locator('[data-start]:enabled').click();
+  await page.locator('#focus-clock').waitFor();
   await page.locator('[data-position-reference]').click();
   const board=page.locator('#position-dialog svg');
   await expect(board).toBeVisible();

@@ -97,7 +97,7 @@ function updateStringLockUI() {
   const modeBtn = $('mode');
   if (modeBtn) {
     const sObj = STRINGS.find(x => x.string === locked);
-    modeBtn.textContent = sObj ? `锁定 ${sObj.string} 弦 (${sObj.note}) · 点此恢复自动` : '自动识别六弦 · 点击弦号可听标准音';
+    modeBtn.textContent = sObj ? `已锁定 ${sObj.string} 弦 (${sObj.note}) · 恢复自动` : '自动识弦';
     modeBtn.dataset.locked = String(locked !== null);
   }
 }
@@ -112,24 +112,24 @@ function reading(value = null, { held = false, lockedInTune = false } = {}) {
   const locked = tracker.getLockedString();
   const lockedInfo = STRINGS.find(s => s.string === locked);
   $('target').textContent = resolved
-    ? `${locked ? '锁定' : '接近'} ${resolved.target.string} 弦 · ${resolved.target.note}${held ? '（读数保持）' : ''}`
+    ? `${locked ? '锁定' : '接近'} ${resolved.target.string} 弦 · ${resolved.target.note}${held ? ' · 保持' : ''}`
     : lockedInfo
-      ? `已锁定 ${lockedInfo.string} 弦 · ${lockedInfo.note}，请拨弦`
-      : '拨动一根空弦';
+      ? `已锁定 ${lockedInfo.string} 弦 · ${lockedInfo.note}`
+      : '拨响空弦';
   panel.querySelectorAll('[data-guitar-string]').forEach(string => {
     string.dataset.active = String(Number(string.dataset.guitarString) === (resolved?.target.string ?? locked));
   });
   $('frequency').textContent = resolved ? `${resolved.frequency.toFixed(2)} Hz` : '— Hz';
   const cents = resolved ? Math.round(resolved.cents) : null;
   $('cents').textContent = resolved ? `${cents > 0 ? '+' : ''}${cents} 音分` : '— 音分';
-  const direction = !resolved ? '等待声音' : resolved.direction === 'in-tune' ? '准确' : resolved.direction === 'flat' ? '偏低' : '偏高';
+  const direction = !resolved ? '等待声音' : resolved.direction === 'in-tune' ? '已调准' : resolved.direction === 'flat' ? '偏低' : '偏高';
   $('adjustment').textContent = !resolved
-    ? '开启后，逐根拨空弦即可（点击上方弦号可听参考音）'
+    ? ''
     : resolved.direction === 'in-tune'
-      ? (lockedInTune ? '这根弦已稳固调准 ✓' : '这根弦已调准')
+      ? (lockedInTune ? '稳固准确 ✓' : '准确 ✓')
       : resolved.direction === 'flat'
-        ? `偏低 ${Math.abs(cents)} 音分 · 请稍微拧紧一点`
-        : `偏高 ${Math.abs(cents)} 音分 · 请稍微放松一点`;
+        ? `拧紧 ↑ · ${Math.abs(cents)} 音分`
+        : `放松 ↓ · ${Math.abs(cents)} 音分`;
   $('direction').textContent = direction;
   $('readout').dataset.direction = resolved?.direction || '';
   $('readout').dataset.held = String(!!held);
@@ -243,7 +243,7 @@ async function start() {
     lowpass.connect(analyser);
     samples = new Float32Array(analyser.fftSize);
     $('device').disabled = false;
-    $('status').textContent = '正在聆听 · 拨动空弦后读数会自动保持 3 秒';
+    $('status').textContent = '监听中';
     devices(token).catch(() => {});
     function sample() {
       if (token !== generation) return;
@@ -261,13 +261,9 @@ async function start() {
         reading(state.reading, { held: state.held, lockedInTune: state.lockedInTune });
         if (state.cue) playCue(state.cue);
         if (state.reading) {
-          $('status').textContent = state.held
-            ? '已保持上次拨弦读数 · 可继续拧弦轴或再拨一次'
-            : '正在聆听 · 每次只拨一根空弦';
+          $('status').textContent = state.held ? '读数保持' : '监听中';
         } else {
-          $('status').textContent = raw.rms < 0.004
-            ? '正在聆听 · 请拨动空弦（靠近麦克风或使用声卡）'
-            : '正在分析音高 · 请只拨一根空弦并闷住其他弦';
+          $('status').textContent = raw.rms < 0.004 ? '监听中' : '识别中…';
         }
       }
       loop = setTimeout(sample, 55);
@@ -305,11 +301,11 @@ export function showTuner({ host = null, onClose = null } = {}) {
     panel.setAttribute('aria-labelledby', 'tuner-title');
     document.body.append(panel);
     const pegPositions = [[247, 280], [174, 279], [100, 275], [100, 370], [174, 369], [247, 365]];
-    panel.innerHTML = `<header class="tuner-heading"><div><h2 id="tuner-title">调音器</h2><p class="tuner-subtitle">标准调弦 <span>·</span> <button type="button" id="tuner-mode" class="tuner-inline-btn">自动识别六弦 · 点击弦号可听标准音</button> <span>·</span> A4 440 Hz</p></div><div class="tuner-header-actions"><button type="button" class="button secondary compact" id="tuner-sound" aria-pressed="${soundEnabled}">${soundEnabled ? '🔊 声音提示：开' : '🔇 声音提示：关'}</button><button id="tuner-close" aria-label="关闭调音器" autofocus><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m6 6 12 12M18 6 6 18"/></svg></button></div></header>
+    panel.innerHTML = `<header class="tuner-heading"><div class="tuner-title-group"><div class="tuner-title-row"><h2 id="tuner-title">调音器</h2><span class="tuner-spec-pill">标准调弦 · A4 440Hz</span><button type="button" id="tuner-mode" class="tuner-inline-btn">自动识弦</button></div></div><div class="tuner-header-actions"><button type="button" class="button secondary compact" id="tuner-sound" aria-pressed="${soundEnabled}">${soundEnabled ? '提示音 · 开' : '提示音 · 关'}</button><button id="tuner-close" aria-label="关闭调音器" autofocus><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m6 6 12 12M18 6 6 18"/></svg></button></div></header>
       <div class="tuner-instrument"><img src="./assets/tuner-electric-guitar.png" width="2172" height="724" alt="横向电吉他，琴头在左，两侧各三个调弦旋钮"><svg class="tuner-string-overlay" viewBox="0 0 2172 724" aria-hidden="true">${STRINGS.map((s, i) => `<g data-guitar-string="${s.string}"><path d="M${pegPositions[i][0]} ${pegPositions[i][1]} L350 ${272 + i * 19} L1762 ${282 + i * 23}"/><circle cx="${pegPositions[i][0]}" cy="${pegPositions[i][1]}" r="12"/></g>`).join('')}</svg></div>
-      <ol class="tuner-string-status" aria-label="自动识别的目标弦（点击可锁定并播放标准音）">${STRINGS.map(s => `<li data-string-status="${s.string}" role="button" tabindex="0" aria-pressed="false" title="点击播放 ${s.string} 弦 (${s.note}) 标准参考音并锁定该弦"><span>${s.string} 弦</span><strong>${s.note}</strong></li>`).join('')}</ol>
-      <div id="tuner-readout"><div class="tuner-note-group"><span id="tuner-target">拨动一根空弦</span><strong id="tuner-note">—</strong></div><div class="tuner-feedback"><div class="tuner-direction-row"><strong id="tuner-direction">等待声音</strong><span id="tuner-adjustment">开启后，逐根拨空弦即可（点击上方弦号可听参考音）</span></div><div class="tuner-deviation" aria-hidden="true"><span class="tuner-deviation-center"></span><i id="tuner-needle" style="visibility:hidden"></i></div><div class="tuner-deviation-labels" aria-hidden="true"><span>偏低 −50</span><span>0</span><span>+50 偏高</span></div><div class="tuner-values"><span id="tuner-frequency">— Hz</span><span id="tuner-cents">— 音分</span></div></div></div>
-      <div class="tuner-footer"><div class="tuner-input-group"><div class="tuner-input"><svg class="tuner-mic" viewBox="0 0 24 24" aria-hidden="true"><rect x="9" y="3" width="6" height="12" rx="3"/><path d="M6 11v1a6 6 0 0 0 12 0v-1M12 18v3m-3 0h6"/></svg><label for="tuner-device" class="sr-only">输入设备</label><select id="tuner-device"><option value="">系统默认输入</option></select><meter id="tuner-level" aria-label="输入音量" min="0" max="1" value="0"></meter></div><p id="tuner-status" role="status">正在开启麦克风…</p></div><span id="tuner-announcement" class="sr-only" aria-live="polite"></span><div class="tuner-actions"><button class="button primary" id="tuner-start">重新开启</button><button class="button primary" id="tuner-stop" disabled hidden>停止调音</button></div></div>`;
+      <ol class="tuner-string-status" aria-label="六弦标准音（点击听音并锁定）">${STRINGS.map(s => `<li data-string-status="${s.string}" role="button" tabindex="0" aria-pressed="false" title="${s.string} 弦 ${s.note}"><span>${s.string} 弦</span><strong>${s.note}</strong></li>`).join('')}</ol>
+      <div id="tuner-readout"><div class="tuner-note-group"><span id="tuner-target">拨响空弦</span><strong id="tuner-note">—</strong></div><div class="tuner-feedback"><div class="tuner-direction-row"><strong id="tuner-direction">等待声音</strong><span id="tuner-adjustment"></span></div><div class="tuner-deviation" aria-hidden="true"><span class="tuner-deviation-center"></span><i id="tuner-needle" style="visibility:hidden"></i></div><div class="tuner-deviation-labels" aria-hidden="true"><span>偏低 −50</span><span>0</span><span>+50 偏高</span></div><div class="tuner-values"><span id="tuner-frequency">— Hz</span><span id="tuner-cents">— 音分</span></div></div></div>
+      <div class="tuner-footer"><div class="tuner-input-group"><div class="tuner-input"><svg class="tuner-mic" viewBox="0 0 24 24" aria-hidden="true"><rect x="9" y="3" width="6" height="12" rx="3"/><path d="M6 11v1a6 6 0 0 0 12 0v-1M12 18v3m-3 0h6"/></svg><label for="tuner-device" class="sr-only">输入设备</label><select id="tuner-device"><option value="">系统默认输入</option></select><meter id="tuner-level" aria-label="输入音量" min="0" max="1" value="0"></meter></div><p id="tuner-status" role="status">正在开启麦克风…</p></div><span id="tuner-announcement" class="sr-only" aria-live="polite"></span><div class="tuner-actions"><button class="button primary" id="tuner-start">重新开启</button><button class="button secondary" id="tuner-stop" disabled hidden>停止调音</button></div></div>`;
     $('start').onclick = start;
     $('stop').onclick = () => stop();
     $('device').onchange = () => { if (stream) start(); };
@@ -317,7 +313,7 @@ export function showTuner({ host = null, onClose = null } = {}) {
       soundEnabled = !soundEnabled;
       try { localStorage.setItem('eguitar-tuner-sound', String(soundEnabled)); } catch {}
       $('sound').setAttribute('aria-pressed', String(soundEnabled));
-      $('sound').textContent = soundEnabled ? '🔊 声音提示：开' : '🔇 声音提示：关';
+      $('sound').textContent = soundEnabled ? '提示音 · 开' : '提示音 · 关';
       if (!soundEnabled) try { window.speechSynthesis?.cancel(); } catch {}
     };
     $('mode').onclick = () => {

@@ -80,6 +80,18 @@ const utilityIcons = {
   ),
 };
 
+const DIAL_RADIUS = 134;
+const DIAL_CIRCUMFERENCE = 2 * Math.PI * DIAL_RADIUS;
+
+function weekSessionCount(logs: { deletedAt: string | null; practicedAt: string }[]) {
+  const now = new Date();
+  const day = (now.getDay() + 6) % 7;
+  const monday = new Date(now.getFullYear(), now.getMonth(), now.getDate() - day);
+  monday.setHours(0, 0, 0, 0);
+  const startMs = monday.getTime();
+  return logs.filter((l) => !l.deletedAt && Date.parse(l.practicedAt) >= startMs).length;
+}
+
 const dialTicks = Array.from({ length: 60 }, (_, i) => {
   const major = i % 5 === 0;
   return (
@@ -126,6 +138,12 @@ export function Workspace() {
   );
   const target = s.draft?.entryId || e.id;
   const currentStage = STAGES.find((x) => x.id === stage)!;
+  const lessonGoal = s.goals.lessons[e.id];
+  const weeklyGoal = s.goals.weeklySessions;
+  const hasGoal = Boolean(
+    lessonGoal?.minutes || lessonGoal?.bpm || weeklyGoal,
+  );
+  const weekDone = weeklyGoal ? weekSessionCount(s.logs) : 0;
   const showPlayground =
     pitchPlaygroundOpen && !s.tunerOpen && !s.positionOpen;
   const runningPrescription = s.draft?.running
@@ -220,10 +238,23 @@ export function Workspace() {
       )}
       {s.saved && (
         <div className="saved-feedback" role="status">
-          已保存 · {clock(s.saved.minutes * 60)}{" "}
-          <a href={`#history?lesson=${s.saved.entryId}&session=${s.saved.id}`}>
-            查看记录
-          </a>
+          <span className="saved-feedback-copy">
+            <span className="saved-feedback-check" aria-hidden="true">
+              ✓
+            </span>
+            已保存 · <strong>{clock(s.saved.minutes * 60)}</strong>
+            <a href={`#history?lesson=${s.saved.entryId}&session=${s.saved.id}`}>
+              查看记录 →
+            </a>
+          </span>
+          <button
+            type="button"
+            className="saved-feedback-dismiss"
+            aria-label="关闭保存提示"
+            onClick={() => c.dismissSaved()}
+          >
+            ×
+          </button>
         </div>
       )}
       <div className="stage-pills" role="navigation" aria-label="课程周次">
@@ -254,6 +285,7 @@ export function Workspace() {
               const logs = s.logs.filter(
                 (x) => !x.deletedAt && x.entryId === l.id,
               );
+              const latestOutcome = logs.find((x) => x.outcome)?.outcome ?? null;
               const lp = teacherPrescription(c.assignment(l.id));
               return (
                 <li
@@ -264,7 +296,9 @@ export function Workspace() {
                     className="exercise-select"
                     href={`#practice?stage=${stage}&lesson=${l.id}&view=lesson`}
                   >
-                    <span className="exercise-number">
+                    <span
+                      className={`exercise-number ${latestOutcome === "mastered" ? "is-mastered" : ""}`}
+                    >
                       {String(l.exercises[0]).padStart(2, "0")}
                     </span>
                     <span className="exercise-label">
@@ -278,6 +312,13 @@ export function Workspace() {
                           : "尚未练习"}
                       </span>
                     </span>
+                    {latestOutcome && (
+                      <span
+                        className={`exercise-status-tag is-${latestOutcome}`}
+                      >
+                        {OUTCOMES[latestOutcome]}
+                      </span>
+                    )}
                   </a>
                 </li>
               );
@@ -317,15 +358,36 @@ export function Workspace() {
                 </p>
               </section>
             )}
-            <div className="goal-bar">
-              <span className="goal-label">我的练习目标</span>
+            <div className={`goal-bar ${hasGoal ? "has-goals" : ""}`}>
+              <div className="goal-summary">
+                <span className="goal-label">我的练习目标</span>
+                {hasGoal && (
+                  <div className="goal-chips">
+                    {lessonGoal?.minutes && (
+                      <span className="goal-chip">
+                        单次 {lessonGoal.minutes} 分钟
+                      </span>
+                    )}
+                    {lessonGoal?.bpm && (
+                      <span className="goal-chip">
+                        目标 {lessonGoal.bpm} BPM
+                      </span>
+                    )}
+                    {weeklyGoal && (
+                      <span className="goal-chip">
+                        本周 {weekDone}/{weeklyGoal} 次
+                      </span>
+                    )}
+                  </div>
+                )}
+              </div>
               <Button
                 variant="link"
                 data-goals={e.id}
                 disabled={!s.ready}
                 onClick={() => c.setDialog({ kind: "goals", id: e.id })}
               >
-                设置目标
+                {hasGoal ? "编辑目标" : "设置目标"}
               </Button>
             </div>
           </div>
@@ -640,15 +702,37 @@ export function Focus() {
                 <circle
                   cx="140"
                   cy="140"
-                  r="134"
+                  r={DIAL_RADIUS}
                   fill="none"
                   stroke="#e2e8f0"
-                  strokeWidth="2"
+                  strokeWidth="2.5"
                 />
+                {d.elapsedMs > 0 && (
+                  <circle
+                    className="timer-sweep"
+                    cx="140"
+                    cy="140"
+                    r={DIAL_RADIUS}
+                    fill="none"
+                    stroke="#3f5cf0"
+                    strokeWidth="3.5"
+                    strokeLinecap="round"
+                    strokeDasharray={DIAL_CIRCUMFERENCE}
+                    strokeDashoffset={
+                      DIAL_CIRCUMFERENCE *
+                      (1 - (((d.elapsedMs / 1000) % 60) || 60) / 60)
+                    }
+                    transform="rotate(-90 140 140)"
+                  />
+                )}
                 {dialTicks}
               </svg>
               <div className="timer-content">
                 <p id="timer-state" role="status">
+                  <span
+                    className={`timer-state-dot ${d.running ? "is-running" : ""}`}
+                    aria-hidden="true"
+                  />
                   {d.running ? "练习中" : d.reason || "已暂停"}
                 </p>
                 <strong id="timer-value" role="timer" aria-label="练习时间">
@@ -658,7 +742,7 @@ export function Focus() {
               </div>
             </div>
             <div id="focus-requirements">
-              <Requirements id={e.id} />
+              <Requirements id={e.id} compact />
             </div>
           </div>
         )}
@@ -688,23 +772,34 @@ export function Focus() {
       </div>
 
       <div className="focus-actions">
-        {awayFromTimer && (
+        {awayFromTimer ? (
           <button
             type="button"
             className="passive-clock passive-clock-btn"
             onClick={() => c.returnToTimer()}
             title="返回计时主视图"
           >
-            <span
-              className={`passive-clock-dot ${d.running ? "is-running" : ""}`}
-              aria-hidden="true"
-            />
-            <span data-session-time role="timer">
-              {clock(d.elapsedMs / 1000)}
-            </span>{" "}
-            · {d.running ? "练习中" : "已暂停"}
+            <span className="passive-clock-status">
+              <span
+                className={`passive-clock-dot ${d.running ? "is-running" : ""}`}
+                aria-hidden="true"
+              />
+              <span data-session-time role="timer">
+                {clock(d.elapsedMs / 1000)}
+              </span>
+              <span className="passive-clock-state">
+                · {d.running ? "练习中" : "已暂停"}
+              </span>
+            </span>
             <span className="passive-clock-return">返回计时</span>
           </button>
+        ) : (
+          <div className="focus-actions-status" aria-hidden="true">
+            <span
+              className={`passive-clock-dot ${d.running ? "is-running" : ""}`}
+            />
+            <span>{d.running ? "计时进行中" : "练习已暂停"}</span>
+          </div>
         )}
         <Button
           data-action="pause"
@@ -834,9 +929,7 @@ function MetronomeBar({ id }: { id?: string }) {
     <section id="metro-panel" className="metro-bar" aria-label="节拍器">
       <div className="metro-bar-info">
         <h2>节拍器</h2>
-        <span className="metro-bar-hint">
-          {p ? p.tempo : "自由节拍 · 切页不中断"}
-        </span>
+        {p && <span className="metro-bar-hint">{p.tempo}</span>}
       </div>
       <div className="metro-bpm-control">
         <Button
@@ -952,6 +1045,8 @@ export function Finish() {
     ),
     [error, setError] = useState("");
   if (!d) return <a href="#practice">返回练习台</a>;
+  const entry = c.lesson(d.entryId);
+  const prescription = teacherPrescription(c.assignment(d.entryId));
   const changed = (b: string, o: Outcome | null) => {
     setBpm(b);
     setOutcome(o);
@@ -959,77 +1054,104 @@ export function Finish() {
   };
   return (
     <section className="finish-page">
-      <h1>收好这次练习</h1>
-      <p>{shortTitle(c.lesson(d.entryId))}</p>
-      <div className="finish-time">
-        <strong>{clock(d.elapsedMs / 1000)}</strong>
-        <span>练习时间</span>
-      </div>
-      <form
-        id="finish-form"
-        onSubmit={(e) => {
-          e.preventDefault();
-          setError("");
-          void Promise.resolve()
-            .then(() => c.saveResult(optionalNumber(bpm, 1, 400), outcome))
-            .catch((e) => setError(message(e)));
-        }}
-      >
-        <div className="finish-inputs">
-          <label htmlFor="stable-bpm">实际稳定 BPM · 选填</label>
-          <input
-            id="stable-bpm"
-            name="bpm"
-            type="number"
-            min="1"
-            max="400"
-            value={bpm}
-            disabled={s.busy}
-            placeholder="未确认可留空"
-            onChange={(e) => changed(e.target.value, outcome)}
-          />
-          <fieldset className="finish-outcomes" disabled={s.busy}>
-            <legend>这次练得怎么样 · 选填</legend>
-            {Object.entries(FINISH_OUTCOMES).map(([key, label]) => (
-              <label key={key}>
-                <input
-                  type="radio"
-                  name="outcome"
-                  value={key}
-                  checked={outcome === key}
-                  onChange={() => changed(bpm, key as Outcome)}
-                />
-                <span>{label}</span>
+      <div className="finish-card">
+        <header className="finish-header">
+          <span className="detail-badge">
+            W{entry.stage} · EX{entry.exercises[0]}
+          </span>
+          <h1>收好这次练习</h1>
+          <p className="finish-lesson-name">{shortTitle(entry)}</p>
+        </header>
+        <div className="finish-time">
+          <div className="finish-time-main">
+            <strong>{clock(d.elapsedMs / 1000)}</strong>
+            <span>本次练习时长</span>
+          </div>
+          {prescription.tempo && prescription.tempo !== "BPM 未明确" && (
+            <span className="finish-tempo-ref">{prescription.tempo}</span>
+          )}
+        </div>
+        <form
+          id="finish-form"
+          onSubmit={(e) => {
+            e.preventDefault();
+            setError("");
+            void Promise.resolve()
+              .then(() => c.saveResult(optionalNumber(bpm, 1, 400), outcome))
+              .catch((e) => setError(message(e)));
+          }}
+        >
+          <div className="finish-inputs">
+            <div className="finish-field">
+              <label htmlFor="stable-bpm">
+                实际稳定 BPM<span className="sr-only"> · </span>
+                <span className="field-opt">选填</span>
               </label>
-            ))}
-          </fieldset>
-          <p id="finish-error" role="alert">
-            {error}
-          </p>
-        </div>
-        <div className="finish-actions">
-          <Button variant="primary" type="submit" disabled={s.busy}>
-            {s.busy ? "正在保存…" : "保存结果"}
-          </Button>
-          <Button
-            type="button"
-            data-action="resume-finish"
-            disabled={s.busy}
-            onClick={() => c.run(() => c.start(d.entryId, true))}
-          >
-            返回练习
-          </Button>
-          <Button
-            type="button"
-            className="finish-discard"
-            data-action="discard-finish"
-            disabled={s.busy}
-            onClick={() => c.run(c.discard)}
-          >
-            放弃本次练习
-          </Button>
-        </div>
-      </form>
+              <div className="input-with-unit">
+                <input
+                  id="stable-bpm"
+                  name="bpm"
+                  type="number"
+                  min="1"
+                  max="400"
+                  value={bpm}
+                  disabled={s.busy}
+                  placeholder="留空则不记录"
+                  onChange={(e) => changed(e.target.value, outcome)}
+                />
+                <span className="input-unit" aria-hidden="true">
+                  BPM
+                </span>
+              </div>
+            </div>
+            <fieldset className="finish-outcomes" disabled={s.busy}>
+              <legend>
+                这次练得怎么样<span className="sr-only"> · </span>
+                <span className="field-opt">选填</span>
+              </legend>
+              <div className="finish-outcome-grid">
+                {Object.entries(FINISH_OUTCOMES).map(([key, label]) => (
+                  <label key={key}>
+                    <input
+                      type="radio"
+                      name="outcome"
+                      value={key}
+                      checked={outcome === key}
+                      onChange={() => changed(bpm, key as Outcome)}
+                    />
+                    <span>{label}</span>
+                  </label>
+                ))}
+              </div>
+            </fieldset>
+            <p id="finish-error" role="alert">
+              {error}
+            </p>
+          </div>
+          <div className="finish-actions">
+            <Button variant="primary" type="submit" disabled={s.busy}>
+              {s.busy ? "正在保存…" : "保存结果"}
+            </Button>
+            <Button
+              type="button"
+              data-action="resume-finish"
+              disabled={s.busy}
+              onClick={() => c.run(() => c.start(d.entryId, true))}
+            >
+              返回练习
+            </Button>
+            <Button
+              type="button"
+              className="finish-discard"
+              data-action="discard-finish"
+              disabled={s.busy}
+              onClick={() => c.run(c.discard)}
+            >
+              放弃本次练习
+            </Button>
+          </div>
+        </form>
+      </div>
     </section>
   );
 }

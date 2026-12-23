@@ -59,17 +59,13 @@ export function Materials({ id }: { id: string }) {
           {from !== undefined ? ` · ${clock(from)}` : ""}
         </small>
       </span>
-      <span aria-hidden="true">↗</span>
+      <span className="material-arrow" aria-hidden="true">
+        ↗
+      </span>
     </a>
   );
   return (
-    <section>
-      <h2>课程资料</h2>
-      <p className="material-hint">
-        {s.draft?.running
-          ? "练习计时继续；暂停练习后可单独记录看课时间。"
-          : "点击直接打开，返回后确认看课时间。"}
-      </p>
+    <section className="materials-body">
       <div className="material-list">
         {row(e, e.kind === "lesson" ? "老师讲解" : KINDS[e.kind])}
         {a?.evidence && row(e, "本课练习要求", a.evidence.from)}
@@ -102,16 +98,22 @@ function WatchConfirmation() {
   };
   return (
     <section className="study-panel" aria-label="看课计时">
-      <h2>{d.endedAt === null ? "看课计时中" : "确认这次看课时间"}</h2>
-      <p>{shortTitle(c.lesson(d.entryId))}</p>
-      <strong data-watch-clock>{clock(watchSeconds(d))}</strong>
+      <div className="study-panel-head">
+        <div>
+          <h2>{d.endedAt === null ? "看课计时中" : "确认看课时长"}</h2>
+          <p>{shortTitle(c.lesson(d.entryId))}</p>
+        </div>
+        <strong data-watch-clock>{clock(watchSeconds(d))}</strong>
+      </div>
       {d.endedAt === null ? (
-        <Button
-          data-action="watch-stop"
-          onClick={() => c.run(() => c.endWatch())}
-        >
-          结束看课计时
-        </Button>
+        <div className="study-actions">
+          <Button
+            data-action="watch-stop"
+            onClick={() => c.run(() => c.endWatch())}
+          >
+            结束看课计时
+          </Button>
+        </div>
       ) : (
         <form
           id="watch-form"
@@ -124,7 +126,6 @@ function WatchConfirmation() {
             }
           }}
         >
-          <p>视频在外部页面播放，请扣除休息或离开时间。</p>
           <label>
             实际看课时长（分:秒）
             <input
@@ -138,17 +139,19 @@ function WatchConfirmation() {
           <p className="study-error" role="alert">
             {error}
           </p>
-          <Button type="submit" variant="primary" disabled={busy}>
-            保存看课时间
-          </Button>
-          <Button
-            type="button"
-            data-action="watch-discard"
-            disabled={busy}
-            onClick={() => void save(null)}
-          >
-            不计入
-          </Button>
+          <div className="study-actions">
+            <Button type="submit" variant="primary" disabled={busy}>
+              保存看课时间
+            </Button>
+            <Button
+              type="button"
+              data-action="watch-discard"
+              disabled={busy}
+              onClick={() => void save(null)}
+            >
+              不计入
+            </Button>
+          </div>
         </form>
       )}
     </section>
@@ -179,48 +182,73 @@ export function DialogHost() {
   }, [s.dialog]);
   if (!s.dialog) return null;
   const d = s.dialog;
+  const title =
+    d.kind === "menu"
+      ? "导航"
+      : d.kind === "manage"
+        ? "备份与管理"
+        : d.kind === "goals"
+          ? "我的练习目标"
+          : d.kind === "result"
+            ? "修改本次结果"
+            : "课程资料";
   return (
     <dialog
       ref={ref}
       id="record-dialog"
-      aria-label={
-        d.kind === "menu"
-          ? "练习菜单"
-          : d.kind === "manage"
-            ? "备份与管理"
-            : d.kind === "goals"
-              ? "我的练习目标"
-              : d.kind === "result"
-                ? "修改本次结果"
-                : "课程资料"
-      }
+      data-dialog-kind={d.kind}
+      aria-labelledby="record-dialog-title"
       onCancel={() => c.setDialog(null)}
       onClose={() => {
         if (c.getSnapshot().dialog) c.setDialog(null);
       }}
     >
-      <Button
-        className="dialog-close"
-        data-action="close"
-        onClick={() => c.setDialog(null)}
-      >
-        关闭
-      </Button>
-      {d.kind === "menu" ? (
-        <nav className="practice-menu" aria-label="练习菜单">
-          <a href="#practice">练习台</a>
-          <a href="#catalog">课程目录</a>
-          <a href="#history">练习回顾</a>
-        </nav>
-      ) : d.kind === "materials" ? (
-        <Materials id={d.id} />
-      ) : d.kind === "goals" ? (
-        <GoalForm id={d.id} />
-      ) : d.kind === "result" ? (
-        <ResultForm record={d.record} />
-      ) : (
-        <Manage />
-      )}
+      <header className="dialog-header">
+        <h2 id="record-dialog-title">{title}</h2>
+        <button
+          type="button"
+          className="dialog-close-icon"
+          data-action="close"
+          aria-label="关闭"
+          onClick={() => c.setDialog(null)}
+        >
+          <svg className="icon" aria-hidden="true">
+            <use href="#i-close" />
+          </svg>
+        </button>
+      </header>
+      <div className="dialog-body">
+        {d.kind === "menu" ? (
+          <nav className="practice-menu" aria-label="练习菜单">
+            <a href="#practice">
+              <svg className="icon" aria-hidden="true">
+                <use href="#i-strings" />
+              </svg>
+              <span>练习台</span>
+            </a>
+            <a href="#catalog">
+              <svg className="icon" aria-hidden="true">
+                <use href="#i-book" />
+              </svg>
+              <span>课程目录</span>
+            </a>
+            <a href="#history">
+              <svg className="icon" aria-hidden="true">
+                <use href="#i-clock" />
+              </svg>
+              <span>练习回顾</span>
+            </a>
+          </nav>
+        ) : d.kind === "materials" ? (
+          <Materials id={d.id} />
+        ) : d.kind === "goals" ? (
+          <GoalForm id={d.id} />
+        ) : d.kind === "result" ? (
+          <ResultForm record={d.record} />
+        ) : (
+          <Manage />
+        )}
+      </div>
     </dialog>
   );
 }
@@ -259,45 +287,65 @@ function GoalForm({ id }: { id: string }) {
         }
       }}
     >
-      <h2>我的练习目标</h2>
-      <p>{shortTitle(c.lesson(id))}</p>
-      <label>
-        每次练习分钟
-        <input
-          name="minutes"
-          type="number"
-          min="1"
-          max="240"
-          defaultValue={g?.minutes ?? ""}
-        />
-      </label>
-      <label>
-        每周总练习次数
-        <input
-          name="weekly"
-          type="number"
-          min="1"
-          max="21"
-          defaultValue={expected.weeklySessions ?? ""}
-        />
-      </label>
-      <label>
-        个人目标 BPM
-        <input
-          name="bpm"
-          type="number"
-          min="1"
-          max="400"
-          defaultValue={g?.bpm ?? ""}
-        />
-      </label>
-      <p>个人目标不改变老师的练习要求。</p>
+      <p className="dialog-lesson-pill">{shortTitle(c.lesson(id))}</p>
+      <div className="dialog-field-grid">
+        <label>
+          <span>每次练习时长</span>
+          <div className="input-with-unit">
+            <input
+              name="minutes"
+              type="number"
+              min="1"
+              max="240"
+              placeholder="留空不设"
+              defaultValue={g?.minutes ?? ""}
+            />
+            <span className="input-unit" aria-hidden="true">
+              分钟
+            </span>
+          </div>
+        </label>
+        <label>
+          <span>每周总练习次数</span>
+          <div className="input-with-unit">
+            <input
+              name="weekly"
+              type="number"
+              min="1"
+              max="21"
+              placeholder="留空不设"
+              defaultValue={expected.weeklySessions ?? ""}
+            />
+            <span className="input-unit" aria-hidden="true">
+              次/周
+            </span>
+          </div>
+        </label>
+        <label>
+          <span>个人目标 BPM</span>
+          <div className="input-with-unit">
+            <input
+              name="bpm"
+              type="number"
+              min="1"
+              max="400"
+              placeholder="留空不设"
+              defaultValue={g?.bpm ?? ""}
+            />
+            <span className="input-unit" aria-hidden="true">
+              BPM
+            </span>
+          </div>
+        </label>
+      </div>
       <p id="goal-error" role="alert">
         {error}
       </p>
-      <Button variant="primary" disabled={busy}>
-        保存目标
-      </Button>
+      <div className="dialog-form-actions">
+        <Button type="submit" variant="primary" className="wide" disabled={busy}>
+          保存目标
+        </Button>
+      </div>
     </form>
   );
 }
@@ -331,34 +379,71 @@ function ResultForm({ record }: { record: PracticeLog }) {
         }
       }}
     >
-      <h2>修改本次结果</h2>
-      <label>
-        实际稳定 BPM · 选填
-        <input
-          name="bpm"
-          type="number"
-          min="1"
-          max="400"
-          defaultValue={record.bpm ?? ""}
-        />
-      </label>
-      <label>
-        熟练程度
-        <select name="outcome" defaultValue={record.outcome ?? ""}>
-          <option value="">未确认</option>
-          {Object.entries(OUTCOMES).map(([key, label]) => (
-            <option key={key} value={key}>
-              {label}
-            </option>
-          ))}
-        </select>
-      </label>
+      <div className="dialog-field-grid">
+        <label>
+          <span>实际稳定 BPM · 选填</span>
+          <div className="input-with-unit">
+            <input
+              name="bpm"
+              type="number"
+              min="1"
+              max="400"
+              placeholder="留空不记录"
+              defaultValue={record.bpm ?? ""}
+            />
+            <span className="input-unit" aria-hidden="true">
+              BPM
+            </span>
+          </div>
+        </label>
+        <label>
+          <span>熟练程度</span>
+          <select name="outcome" defaultValue={record.outcome ?? ""}>
+            <option value="">未确认</option>
+            {Object.entries(OUTCOMES).map(([key, label]) => (
+              <option key={key} value={key}>
+                {label}
+              </option>
+            ))}
+          </select>
+        </label>
+      </div>
       <p id="result-error" role="alert">
         {error}
       </p>
-      <Button variant="primary" disabled={busy}>
-        保存修改
-      </Button>
+      <div className="dialog-form-actions">
+        <Button type="submit" variant="primary" disabled={busy}>
+          保存修改
+        </Button>
+        <Button
+          type="button"
+          className="finish-discard"
+          data-action="delete-result"
+          disabled={busy}
+          onClick={async () => {
+            if (busy) return;
+            setBusy(true);
+            try {
+              await c.updateLog(
+                {
+                  ...record,
+                  deletedAt: new Date().toISOString(),
+                  updatedAt: new Date().toISOString(),
+                },
+                record.updatedAt,
+              );
+              c.setDialog(null);
+              c.notify("已删除记录（可在备份与管理中恢复）");
+            } catch (e) {
+              setError(message(e));
+            } finally {
+              setBusy(false);
+            }
+          }}
+        >
+          删除记录
+        </Button>
+      </div>
     </form>
   );
 }
@@ -370,43 +455,47 @@ function Manage() {
     [error, setError] = useState(""),
     [busy, setBusy] = useState(false);
   return (
-    <section>
-      <h2>备份与管理</h2>
-      <p>记录仅保存在本机。</p>
-      <Button data-action="export" onClick={() => c.run(c.exportBackup)}>
-        导出备份
-      </Button>
-      <label className="import-control">
-        导入备份
-        <input
-          id="import"
-          type="file"
-          accept="application/json"
-          onChange={async (e) => {
-            setPending(null);
-            setError("");
-            const file = e.target.files?.[0];
-            if (!file) return;
-            try {
-              setPending(await c.previewBackup(file));
-            } catch (e) {
-              setError(message(e));
-            }
-          }}
-        />
-      </label>
-      {isAndroid() && (
-        <Button
-          data-action="client-update"
-          onClick={() => {
-            c.setDialog(null);
-            c.run(() => checkUpdates());
-          }}
-        >
-          检查更新
+    <section className="manage-section">
+      <div className="manage-backup-bar">
+        <Button data-action="export" onClick={() => c.run(c.exportBackup)}>
+          导出备份
         </Button>
+        <label className="button secondary import-control">
+          <span>导入备份</span>
+          <input
+            id="import"
+            type="file"
+            accept="application/json"
+            onChange={async (e) => {
+              setPending(null);
+              setError("");
+              const file = e.target.files?.[0];
+              if (!file) return;
+              try {
+                setPending(await c.previewBackup(file));
+              } catch (e) {
+                setError(message(e));
+              }
+            }}
+          />
+        </label>
+        {isAndroid() && (
+          <Button
+            data-action="client-update"
+            onClick={() => {
+              c.setDialog(null);
+              c.run(() => checkUpdates());
+            }}
+          >
+            检查更新
+          </Button>
+        )}
+      </div>
+      {error && (
+        <p className="manage-error" role="alert">
+          {error}
+        </p>
       )}
-      <p role="alert">{error}</p>
       <div id="import-preview">
         {pending && (
           <>
@@ -415,6 +504,7 @@ function Manage() {
               条重复记录。
             </p>
             <Button
+              variant="primary"
               data-action="import-confirm"
               disabled={busy}
               onClick={async () => {
@@ -433,45 +523,75 @@ function Manage() {
           </>
         )}
       </div>
-      <h3>记录管理</h3>
-      {s.logs.map((l) => (
-        <div key={l.id} className="manage-row">
-          <span>
-            {shortTitle(c.lesson(l.entryId))} · {clock(l.minutes * 60)}
-          </span>
-          <Button
-            data-delete={l.id}
-            onClick={() =>
-              c.run(() =>
-                c.updateLog(
-                  {
-                    ...l,
-                    deletedAt: l.deletedAt ? null : new Date().toISOString(),
-                    updatedAt: new Date().toISOString(),
-                  },
-                  l.updatedAt,
-                ),
-              )
-            }
-          >
-            {l.deletedAt ? "恢复" : "删除"}
-          </Button>
+      <div className="manage-group">
+        <h3>练习记录</h3>
+        {s.logs.length ? (
+          s.logs.map((l) => (
+            <div
+              key={l.id}
+              className={`manage-row ${l.deletedAt ? "is-deleted" : ""}`}
+            >
+              <span className="manage-row-info">
+                <strong>{shortTitle(c.lesson(l.entryId))}</strong>
+                <small>
+                  {new Date(l.practicedAt).toLocaleDateString("zh-CN")} ·{" "}
+                  {clock(l.minutes * 60)}
+                  {l.deletedAt ? " · 已删除" : ""}
+                </small>
+              </span>
+              <Button
+                className="compact"
+                data-delete={l.id}
+                onClick={() =>
+                  c.run(() =>
+                    c.updateLog(
+                      {
+                        ...l,
+                        deletedAt: l.deletedAt
+                          ? null
+                          : new Date().toISOString(),
+                        updatedAt: new Date().toISOString(),
+                      },
+                      l.updatedAt,
+                    ),
+                  )
+                }
+              >
+                {l.deletedAt ? "恢复" : "删除"}
+              </Button>
+            </div>
+          ))
+        ) : (
+          <p className="manage-empty">暂无练习记录</p>
+        )}
+      </div>
+      {s.watches.length > 0 && (
+        <div className="manage-group">
+          <h3>看课记录</h3>
+          {s.watches.map((r) => (
+            <div
+              className={`manage-row ${r.deletedAt ? "is-deleted" : ""}`}
+              key={r.id}
+            >
+              <span className="manage-row-info">
+                <strong>{shortTitle(c.lesson(r.entryId))}</strong>
+                <small>
+                  {new Date(r.startedAt).toLocaleDateString("zh-CN")} ·{" "}
+                  {clock(r.seconds)}
+                  {r.deletedAt ? " · 已删除" : ""}
+                </small>
+              </span>
+              <Button
+                className="compact"
+                data-watch-delete={r.id}
+                onClick={() => c.run(() => c.deleteWatch(r))}
+              >
+                {r.deletedAt ? "恢复" : "删除"}
+              </Button>
+            </div>
+          ))}
         </div>
-      ))}
-      <h3>看课记录管理</h3>
-      {s.watches.map((r) => (
-        <div className="manage-row" key={r.id}>
-          <span>
-            {shortTitle(c.lesson(r.entryId))} · {clock(r.seconds)}
-          </span>
-          <Button
-            data-watch-delete={r.id}
-            onClick={() => c.run(() => c.deleteWatch(r))}
-          >
-            {r.deletedAt ? "恢复" : "删除"}
-          </Button>
-        </div>
-      ))}
+      )}
     </section>
   );
 }
@@ -505,14 +625,26 @@ export function Catalog() {
       (e) => stage === "all" || e.stage === Number(stage),
     ),
     stages = [{ id: 0, title: "课程导览" }, ...STAGES];
+  const totalAvailable = s.course!.entries.filter(
+    (e) => legacy || !e.legacy,
+  ).length;
+  const isFiltered = Boolean(q || kind !== "all" || stage !== "all");
   return (
     <>
       <div className="library-header">
         <h1>课程目录</h1>
-        <span className="library-total">
-          {s.course!.entries.filter((e) => legacy || !e.legacy).length}{" "}
-          节课程与资料
-        </span>
+        <div className="library-total">
+          <span>
+            {isFiltered
+              ? `匹配 ${entries.length} / ${totalAvailable} 节`
+              : `${totalAvailable} 节课程与资料`}
+          </span>
+          {isFiltered && (
+            <a className="library-reset" href="#catalog">
+              重置筛选
+            </a>
+          )}
+        </div>
       </div>
       <div className="library-layout">
         <nav className="library-stages" aria-label="课程阶段">
@@ -555,7 +687,16 @@ export function Catalog() {
               placeholder="搜索课程、练习或歌曲"
               aria-label="搜索课程"
             />
-            <Button>搜索</Button>
+            {q && (
+              <a
+                className="library-search-clear"
+                href={link({ q: "" })}
+                aria-label="清空搜索"
+              >
+                ×
+              </a>
+            )}
+            <Button className="compact">搜索</Button>
           </form>
           <div className="library-toolbar">
             <nav className="library-types">
@@ -618,7 +759,7 @@ export function Catalog() {
                           </span>
                         </span>
                         <span className="library-row-action">
-                          {e.kind === "lesson" ? "查看练习" : "查看资料"}
+                          {e.kind === "lesson" ? "查看练习 →" : "查看资料 ↗"}
                         </span>
                       </>
                     );
@@ -631,7 +772,8 @@ export function Catalog() {
                         {content}
                       </a>
                     ) : (
-                      <Button
+                      <button
+                        type="button"
                         className="directory-row directory-action"
                         key={e.id}
                         data-material={e.id}
@@ -640,7 +782,7 @@ export function Catalog() {
                         }
                       >
                         {content}
-                      </Button>
+                      </button>
                     );
                   })}
                 </section>
@@ -649,7 +791,9 @@ export function Catalog() {
             {!entries.length && (
               <div className="library-empty">
                 <h2>没有找到匹配的课程</h2>
-                <a href="#catalog">清除筛选</a>
+                <a className="button secondary" href="#catalog">
+                  清除筛选
+                </a>
               </div>
             )}
           </div>
@@ -666,8 +810,21 @@ function Graph({
   tempo?: boolean;
 }) {
   if (!points.length)
-    return <p>还没有{tempo ? "确认过稳定 BPM" : "练习记录"}</p>;
+    return (
+      <p className="chart-empty">
+        暂无{tempo ? "稳定 BPM 记录" : "练习记录"}
+      </p>
+    );
   const coords = chartCoordinates(points, { zero: !tempo });
+  const vals = points.map((p) => p.value);
+  const maxVal = Math.max(...vals);
+  const minVal = tempo ? Math.min(...vals) : 0;
+  const firstDate = new Date(points[0].at).toLocaleDateString("zh-CN");
+  const lastDate = new Date(points.at(-1)!.at).toLocaleDateString("zh-CN");
+  const singleDate = firstDate === lastDate;
+  const fmt = (v: number) =>
+    tempo ? `${v}` : maxVal < 60 ? clock(v) : `${Math.round(v / 60)}m`;
+  const flatAxis = minVal === maxVal;
   return (
     <svg
       className={`review-chart ${tempo ? "tempo-chart" : "duration-chart"}`}
@@ -679,7 +836,27 @@ function Graph({
           : "累计练习时长，精确值见下方明细"
       }
     >
+      <path className="chart-grid" d="M56 34H604M56 105H604" />
       <path className="chart-axis" d="M56 34V176H604" />
+      {flatAxis ? (
+        <text
+          x="48"
+          y={coords[0].y + 4}
+          textAnchor="end"
+          className="chart-tick"
+        >
+          {fmt(maxVal)}
+        </text>
+      ) : (
+        <>
+          <text x="48" y="38" textAnchor="end" className="chart-tick">
+            {fmt(maxVal)}
+          </text>
+          <text x="48" y="180" textAnchor="end" className="chart-tick">
+            {fmt(minVal)}
+          </text>
+        </>
+      )}
       {!tempo && (
         <polyline
           className="duration-path"
@@ -692,29 +869,50 @@ function Graph({
             .join(" ")}
         />
       )}
-      <text x="56" y="20">
-        {tempo ? "BPM" : "累计分钟"}
+      <text x="56" y="18" className="chart-unit">
+        {tempo ? "BPM" : "累计时长"}
       </text>
       {coords.map((p) => (
-        <circle key={p.id} cx={p.x} cy={p.y} r="4" className="observation">
-          <title>
-            {new Date(p.at).toLocaleString("zh-CN")} ·{" "}
-            {tempo ? p.value : clock(p.value)}
-          </title>
-        </circle>
+        <g key={p.id}>
+          <circle cx={p.x} cy={p.y} r="5" className="observation">
+            <title>
+              {new Date(p.at).toLocaleString("zh-CN")} ·{" "}
+              {tempo ? `${p.value} BPM` : clock(p.value)}
+            </title>
+          </circle>
+          {coords.length <= 6 && (
+            <text
+              x={p.x}
+              y={Math.max(30, p.y - 12)}
+              textAnchor="middle"
+              className="chart-point-label"
+            >
+              {tempo ? `${p.value}` : clock(p.value)}
+            </text>
+          )}
+        </g>
       ))}
-      <text x="56" y="208">
-        {new Date(points[0].at).toLocaleDateString("zh-CN")}
-      </text>
-      <text x="604" y="208" textAnchor="end">
-        {new Date(points.at(-1)!.at).toLocaleDateString("zh-CN")}
-      </text>
+      {singleDate ? (
+        <text x={coords[0].x} y="206" textAnchor="middle">
+          {firstDate}
+        </text>
+      ) : (
+        <>
+          <text x="56" y="206">
+            {firstDate}
+          </text>
+          <text x="604" y="206" textAnchor="end">
+            {lastDate}
+          </text>
+        </>
+      )}
     </svg>
   );
 }
 export function History() {
   const s = usePractice();
   useLocation();
+  const completionRef = useRef<HTMLElement>(null);
   const params = c.route().params,
     groups = reviewGroups(s.logs, s.assignments!.items),
     id = params.get("lesson"),
@@ -724,10 +922,25 @@ export function History() {
       (!params.has("version")
         ? versions.find((g) => g.current) || versions[0]
         : undefined),
-    record = activeLogs(s.logs).find((l) => l.id === params.get("session"));
+    sessionId = params.get("session"),
+    record = activeLogs(s.logs).find((l) => l.id === sessionId);
+  useEffect(() => {
+    if (sessionId && completionRef.current) {
+      completionRef.current.scrollIntoView({
+        behavior: "smooth",
+        block: "nearest",
+      });
+    }
+  }, [sessionId]);
   const link = (version: string, extra: Record<string, string> = {}) =>
     "#history?" + new URLSearchParams({ lesson: id!, version, ...extra });
   const filter = params.get("review") || "all";
+  const visibleWatches = s.watches.filter(
+    (r) => !r.deletedAt && (!id || r.entryId === id),
+  );
+  const dismissSessionHref = id
+    ? link(group?.version || versions[0]?.version || "")
+    : "#history";
   return (
     <>
       <div className="page-heading">
@@ -741,97 +954,147 @@ export function History() {
         </Button>
       </div>
       {record && (
-        <section className="completion">
-          <h2>本次练习已记录</h2>
-          <p>
-            {clock(record.minutes * 60)} ·{" "}
-            {shortTitle(c.lesson(record.entryId))}
-          </p>
-          <p>
-            {record.bpm === null ? "未确认 BPM" : `${record.bpm} BPM`} ·{" "}
-            {record.outcome ? OUTCOMES[record.outcome] : "未评价"}
-          </p>
-          {record.note && <p>{record.note}</p>}
-          {record.nextFocus && <p>下次重点：{record.nextFocus}</p>}
+        <section className="completion" ref={completionRef}>
+          <div className="completion-top">
+            <div>
+              <h2>本次练习已记录</h2>
+              <p className="completion-sub">
+                {shortTitle(c.lesson(record.entryId))} ·{" "}
+                {new Date(record.practicedAt).toLocaleString("zh-CN")}
+              </p>
+            </div>
+            <a
+              className="completion-dismiss"
+              href={dismissSessionHref}
+              aria-label="收起详情"
+            >
+              ×
+            </a>
+          </div>
+          <div className="completion-chips">
+            <span className="completion-chip is-primary">
+              {clock(record.minutes * 60)}
+            </span>
+            <span className="completion-chip">
+              {record.bpm === null ? "未确认 BPM" : `${record.bpm} BPM`}
+            </span>
+            <span className="completion-chip">
+              {record.outcome ? OUTCOMES[record.outcome] : "未评价"}
+            </span>
+          </div>
+          {record.note && <p className="completion-note">{record.note}</p>}
+          {record.nextFocus && (
+            <p className="completion-note">下次重点：{record.nextFocus}</p>
+          )}
           {!!record.tempoUsage?.length && (
-            <details>
+            <details className="completion-metro">
               <summary>节拍器使用记录</summary>
-              {record.tempoUsage.map((x) => (
-                <p key={x.bpm}>
-                  {x.bpm} BPM · {clock(x.seconds)}
-                </p>
-              ))}
+              <div className="completion-metro-list">
+                {record.tempoUsage.map((x) => (
+                  <span key={x.bpm}>
+                    {x.bpm} BPM · {clock(x.seconds)}
+                  </span>
+                ))}
+              </div>
             </details>
           )}
-          <Button
-            data-edit-result={record.id}
-            onClick={() => c.setDialog({ kind: "result", record })}
-          >
-            修改本次结果
-          </Button>
+          <div className="completion-bar">
+            <Button
+              className="compact"
+              data-edit-result={record.id}
+              onClick={() => c.setDialog({ kind: "result", record })}
+            >
+              修改本次结果
+            </Button>
+          </div>
         </section>
       )}
       {id ? (
         group ? (
           <section className="lesson-review" data-review-lesson={id}>
-            <a href="#history">全部课程</a>
-            <h2>{shortTitle(c.lesson(id))}</h2>
-            <a className="button primary" href={`#practice?lesson=${id}`}>
-              返回练习台
-            </a>
-            <label>
-              练习版本
-              <select
-                id="review-version"
-                value={link(group.version)}
-                onChange={(e) => {
-                  location.hash = e.target.value;
-                }}
-              >
-                {versions.map((v) => (
-                  <option key={v.version} value={link(v.version)}>
-                    {v.current ? "当前要求" : "历史要求"} · {v.version}
-                  </option>
-                ))}
-              </select>
-            </label>
+            <div className="lesson-review-header">
+              <div className="lesson-review-title">
+                <a className="lesson-review-back" href="#history">
+                  ← 全部课程
+                </a>
+                <h2>{shortTitle(c.lesson(id))}</h2>
+              </div>
+              <div className="lesson-review-controls">
+                <label className="review-version-label">
+                  <span>练习版本</span>
+                  <select
+                    id="review-version"
+                    value={link(group.version)}
+                    onChange={(e) => {
+                      location.hash = e.target.value;
+                    }}
+                  >
+                    {versions.map((v) => (
+                      <option key={v.version} value={link(v.version)}>
+                        {v.current ? "当前要求" : "历史要求"} · {v.version}
+                      </option>
+                    ))}
+                  </select>
+                </label>
+                <a
+                  className="button primary compact"
+                  href={`#practice?lesson=${id}`}
+                >
+                  返回练习台
+                </a>
+              </div>
+            </div>
             <div className="lesson-metrics">
-              <strong>
-                累计 {clock(group.seconds)} · {group.records.length} 次
-              </strong>
-              <span>
-                {group.latestTempo
-                  ? `${group.latestTempo.value} BPM`
-                  : "未确认 BPM"}
-              </span>
-              <span>
-                {group.latestOutcome
-                  ? OUTCOMES[group.latestOutcome.value!]
-                  : "未评价"}
-              </span>
+              <article className="lesson-metric-card">
+                <strong>{clock(group.seconds)}</strong>
+                <span>累计时长 · {group.records.length} 次</span>
+              </article>
+              <article className="lesson-metric-card">
+                <strong>
+                  {group.latestTempo ? `${group.latestTempo.value}` : "—"}
+                </strong>
+                <span>最近稳定 BPM</span>
+              </article>
+              <article className="lesson-metric-card">
+                <strong>
+                  {group.latestOutcome
+                    ? OUTCOMES[group.latestOutcome.value!]
+                    : "未评价"}
+                </strong>
+                <span>最近熟练程度</span>
+              </article>
             </div>
             <div className="lesson-charts">
-              <section>
+              <section className="review-panel">
                 <h3>累计练习时长</h3>
                 <Graph points={group.duration} />
               </section>
-              <section>
+              <section className="review-panel">
                 <h3>自评稳定 BPM</h3>
-                <p>逐次记录；练习段落未区分，不推算提速幅度。</p>
                 <Graph points={group.tempo} tempo />
               </section>
             </div>
-            <h3>熟练程度变化 · 最近在前</h3>
-            <ol className="proficiency-timeline">
-              {[...group.outcomes].reverse().map((p) => (
-                <li key={p.id}>
-                  <a href={link(group.version, { session: p.id })}>
-                    {OUTCOMES[p.value!]} ·{" "}
-                    {new Date(p.at).toLocaleDateString("zh-CN")}
-                  </a>
-                </li>
-              ))}
-            </ol>
+            {group.outcomes.length > 0 && (
+              <section className="proficiency-section">
+                <h3>熟练程度变化</h3>
+                <ol className="proficiency-timeline">
+                  {[...group.outcomes].reverse().map((p) => (
+                    <li key={p.id}>
+                      <a href={link(group.version, { session: p.id })}>
+                        <i
+                          className={`proficiency-dot ${p.value === "mastered" ? "is-mastered" : ""}`}
+                          aria-hidden="true"
+                        />
+                        <strong>{OUTCOMES[p.value!]}</strong>
+                        <time>
+                          {new Date(p.at).toLocaleDateString("zh-CN")}
+                        </time>
+                      </a>
+                    </li>
+                  ))}
+                </ol>
+              </section>
+            )}
             <RecordTable
               group={group}
               page={Number(params.get("records")) || 1}
@@ -839,32 +1102,37 @@ export function History() {
             />
           </section>
         ) : (
-          <p>
-            这个版本还没有练习记录 <a href="#history">返回全部课程</a>
-          </p>
+          <div className="review-empty-card">
+            <p>这个版本还没有练习记录</p>
+            <a className="button secondary" href="#history">
+              返回全部课程
+            </a>
+          </div>
         )
       ) : (
         <>
           <EffortReview />
           <section className="lesson-review">
-            <h2>每课进展</h2>
-            <nav className="review-filters">
-              {[
-                ["all", "全部"],
-                ["continue", "继续练"],
-                ["mastered", "已掌握"],
-                ["unrated", "未评价"],
-              ].map(([key, label]) => (
-                <a
-                  key={key}
-                  className="button secondary"
-                  href={`#history?review=${key}`}
-                  aria-current={filter === key ? "page" : undefined}
-                >
-                  {label}
-                </a>
-              ))}
-            </nav>
+            <div className="lesson-review-bar">
+              <h2>每课进展</h2>
+              <nav className="review-filters">
+                {[
+                  ["all", "全部"],
+                  ["continue", "继续练"],
+                  ["mastered", "已掌握"],
+                  ["unrated", "未评价"],
+                ].map(([key, label]) => (
+                  <a
+                    key={key}
+                    className="button secondary compact"
+                    href={`#history?review=${key}`}
+                    aria-current={filter === key ? "page" : undefined}
+                  >
+                    {label}
+                  </a>
+                ))}
+              </nav>
+            </div>
             <div className="lesson-progress-list">
               {groups
                 .filter((g) => filter === "all" || g.status === filter)
@@ -874,27 +1142,33 @@ export function History() {
                     data-review-group={g.key}
                     key={g.key}
                   >
-                    <div>
+                    <div className="lesson-progress-title">
                       <h3>{shortTitle(c.lesson(g.entryId))}</h3>
-                      <p>
-                        {g.current ? "当前要求" : `历史要求 · ${g.version}`}
-                      </p>
-                      <p>
-                        {g.latestOutcome
-                          ? OUTCOMES[g.latestOutcome.value!]
-                          : "未评价"}
-                      </p>
+                      <div className="lesson-progress-tags">
+                        {!g.current && (
+                          <span className="progress-tag">
+                            历史 · {g.version}
+                          </span>
+                        )}
+                        <span
+                          className={`progress-tag ${g.latestOutcome ? `is-${g.latestOutcome.value}` : ""}`}
+                        >
+                          {g.latestOutcome
+                            ? OUTCOMES[g.latestOutcome.value!]
+                            : "未评价"}
+                        </span>
+                      </div>
                     </div>
-                    <strong>
+                    <strong className="lesson-progress-time">
                       {clock(g.seconds)} · {g.records.length} 次
                     </strong>
-                    <span>
+                    <span className="lesson-progress-bpm">
                       {g.latestTempo
                         ? `${g.latestTempo.value} BPM`
                         : "未确认 BPM"}
                     </span>
                     <a
-                      className="button secondary"
+                      className="button secondary compact"
                       href={`#history?lesson=${g.entryId}&version=${g.version}`}
                     >
                       查看变化
@@ -902,27 +1176,38 @@ export function History() {
                   </article>
                 ))}
             </div>
-            {!groups.length && <p>完成第一次练习后，这里会展示每课的变化。</p>}
+            {!groups.length && (
+              <div className="review-empty-card">
+                <p>还没有练习记录</p>
+                <a className="button primary" href="#practice">
+                  去练习台开始
+                </a>
+              </div>
+            )}
           </section>
         </>
       )}
-      <section className="study-history">
-        <h2>看课时间</h2>
-        <p>
-          累计 {clock(totalWatchSeconds(s.watches, id || undefined))} · 单独记录
-        </p>
-        {s.watches
-          .filter((r) => !r.deletedAt && (!id || r.entryId === id))
-          .map((r) => (
+      {visibleWatches.length > 0 && (
+        <section className="study-history review-panel">
+          <div className="study-history-head">
+            <h2>看课时间</h2>
+            <span className="study-history-total">
+              累计 {clock(totalWatchSeconds(s.watches, id || undefined))}
+            </span>
+          </div>
+          {visibleWatches.map((r) => (
             <div className="session-row" key={r.id}>
-              <span>
-                {new Date(r.startedAt).toLocaleString("zh-CN")} ·{" "}
-                {shortTitle(c.lesson(r.entryId))}
+              <span className="session-row-main">
+                <strong>{shortTitle(c.lesson(r.entryId))}</strong>
+                <small>{new Date(r.startedAt).toLocaleString("zh-CN")}</small>
               </span>
-              <strong>{clock(r.seconds)}</strong>
+              <span className="session-row-stats">
+                <strong>{clock(r.seconds)}</strong>
+              </span>
             </div>
           ))}
-      </section>
+        </section>
+      )}
     </>
   );
 }
@@ -940,7 +1225,7 @@ function RecordTable({
     rows = [...group.records].reverse().slice((current - 1) * 20, current * 20),
     cumulative = new Map(group.duration.map((p) => [p.id, p.value]));
   return (
-    <section className="lesson-records">
+    <section className="lesson-records review-panel">
       <h3>每次练习</h3>
       <div className="record-table-scroll">
         <table>
@@ -964,12 +1249,13 @@ function RecordTable({
                 <td>{clock(cumulative.get(r.id)!)}</td>
                 <td>
                   {r.bpmBasis === "self-reported-stable" && r.bpm !== null
-                    ? r.bpm
-                    : "未确认"}
+                    ? `${r.bpm} BPM`
+                    : "—"}
                 </td>
                 <td>{r.outcome ? OUTCOMES[r.outcome] : "未评价"}</td>
                 <td>
                   <a
+                    className="table-action-link"
                     href={link(group.version, {
                       session: r.id,
                       records: String(current),
@@ -986,7 +1272,10 @@ function RecordTable({
       {count > 1 && (
         <nav className="review-pagination">
           {current > 1 && (
-            <a href={link(group.version, { records: String(current - 1) })}>
+            <a
+              className="button secondary compact"
+              href={link(group.version, { records: String(current - 1) })}
+            >
               上一页
             </a>
           )}
@@ -994,7 +1283,10 @@ function RecordTable({
             {current} / {count}
           </span>
           {current < count && (
-            <a href={link(group.version, { records: String(current + 1) })}>
+            <a
+              className="button secondary compact"
+              href={link(group.version, { records: String(current + 1) })}
+            >
               下一页
             </a>
           )}
