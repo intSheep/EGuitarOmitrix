@@ -133,6 +133,7 @@ function reading(value = null, { held = false, lockedInTune = false } = {}) {
   $('direction').textContent = direction;
   $('readout').dataset.direction = resolved?.direction || '';
   $('readout').dataset.held = String(!!held);
+  panel.dataset.inTune = String(resolved?.direction === 'in-tune');
   $('needle').style.visibility = resolved ? 'visible' : 'hidden';
   $('needle').style.left = `${50 + Math.max(-50, Math.min(50, resolved?.cents || 0))}%`;
   const announcement = resolved ? `${resolved.target.string} 弦 ${resolved.note}，${direction}，${$('adjustment').textContent}` : '';
@@ -301,10 +302,18 @@ export function showTuner({ host = null, onClose = null } = {}) {
     panel.setAttribute('aria-labelledby', 'tuner-title');
     document.body.append(panel);
     const pegPositions = [[247, 280], [174, 279], [100, 275], [100, 370], [174, 369], [247, 365]];
+    const scaleTicks = Array.from({ length: 21 }, (_, idx) => {
+      const x = idx * 10;
+      const isCenter = idx === 10;
+      const isQuarter = idx % 5 === 0 && !isCenter;
+      const y1 = isCenter ? 2 : isQuarter ? 6 : 11;
+      const cls = isCenter ? 'tick-center' : isQuarter ? 'tick-major' : 'tick-minor';
+      return `<line x1="${x}" y1="${y1}" x2="${x}" y2="22" class="${cls}"/>`;
+    }).join('');
     panel.innerHTML = `<header class="tuner-heading"><div class="tuner-title-group"><div class="tuner-title-row"><h2 id="tuner-title">调音器</h2><span class="tuner-spec-pill">标准调弦 · A4 440Hz</span><button type="button" id="tuner-mode" class="tuner-inline-btn">自动识弦</button></div></div><div class="tuner-header-actions"><button type="button" class="button secondary compact" id="tuner-sound" aria-pressed="${soundEnabled}">${soundEnabled ? '提示音 · 开' : '提示音 · 关'}</button><button id="tuner-close" aria-label="关闭调音器" autofocus><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m6 6 12 12M18 6 6 18"/></svg></button></div></header>
       <div class="tuner-instrument"><img src="./assets/tuner-electric-guitar.png" width="2172" height="724" alt="横向电吉他，琴头在左，两侧各三个调弦旋钮"><svg class="tuner-string-overlay" viewBox="0 0 2172 724" aria-hidden="true">${STRINGS.map((s, i) => `<g data-guitar-string="${s.string}"><path d="M${pegPositions[i][0]} ${pegPositions[i][1]} L350 ${272 + i * 19} L1762 ${282 + i * 23}"/><circle cx="${pegPositions[i][0]}" cy="${pegPositions[i][1]}" r="12"/></g>`).join('')}</svg></div>
       <ol class="tuner-string-status" aria-label="六弦标准音（点击听音并锁定）">${STRINGS.map(s => `<li data-string-status="${s.string}" role="button" tabindex="0" aria-pressed="false" title="${s.string} 弦 ${s.note}"><span>${s.string} 弦</span><strong>${s.note}</strong></li>`).join('')}</ol>
-      <div id="tuner-readout"><div class="tuner-note-group"><span id="tuner-target">拨响空弦</span><strong id="tuner-note">—</strong></div><div class="tuner-feedback"><div class="tuner-direction-row"><strong id="tuner-direction">等待声音</strong><span id="tuner-adjustment"></span></div><div class="tuner-deviation" aria-hidden="true"><span class="tuner-deviation-center"></span><i id="tuner-needle" style="visibility:hidden"></i></div><div class="tuner-deviation-labels" aria-hidden="true"><span>偏低 −50</span><span>0</span><span>+50 偏高</span></div><div class="tuner-values"><span id="tuner-frequency">— Hz</span><span id="tuner-cents">— 音分</span></div></div></div>
+      <div id="tuner-readout"><div class="tuner-note-group"><span id="tuner-target">拨响空弦</span><strong id="tuner-note">—</strong></div><div class="tuner-feedback"><div class="tuner-direction-row"><strong id="tuner-direction">等待声音</strong><span id="tuner-adjustment"></span></div><div class="tuner-deviation" aria-hidden="true"><span class="tuner-deviation-center"></span><svg class="tuner-scale-ticks" viewBox="0 0 200 22" preserveAspectRatio="none">${scaleTicks}</svg><i id="tuner-needle" style="visibility:hidden"></i></div><div class="tuner-deviation-labels" aria-hidden="true"><span>◀ −50</span><span>0</span><span>+50 ▶</span></div><div class="tuner-values"><span id="tuner-frequency">— Hz</span><span id="tuner-cents">— 音分</span></div></div></div>
       <div class="tuner-footer"><div class="tuner-input-group"><div class="tuner-input"><svg class="tuner-mic" viewBox="0 0 24 24" aria-hidden="true"><rect x="9" y="3" width="6" height="12" rx="3"/><path d="M6 11v1a6 6 0 0 0 12 0v-1M12 18v3m-3 0h6"/></svg><label for="tuner-device" class="sr-only">输入设备</label><select id="tuner-device"><option value="">系统默认输入</option></select><meter id="tuner-level" aria-label="输入音量" min="0" max="1" value="0"></meter></div><p id="tuner-status" role="status">正在开启麦克风…</p></div><span id="tuner-announcement" class="sr-only" aria-live="polite"></span><div class="tuner-actions"><button class="button primary" id="tuner-start">重新开启</button><button class="button secondary" id="tuner-stop" disabled hidden>停止调音</button></div></div>`;
     $('start').onclick = start;
     $('stop').onclick = () => stop();

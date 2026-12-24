@@ -588,7 +588,7 @@ export function PitchStage({
           ctx.fillRect(0, y - pxPerSemitone * 0.48, width, pxPerSemitone * 0.96);
         } else if (isActive) {
           const rgb = pitchRgb(reading?.cents ?? 0);
-          ctx.fillStyle = rgbCss(rgb, 0.075);
+          ctx.fillStyle = rgbCss(rgb, 0.085);
           ctx.fillRect(0, y - pxPerSemitone * 0.46, width, pxPerSemitone * 0.92);
         } else if (isLocked) {
           const hitLocked =
@@ -596,11 +596,15 @@ export function PitchStage({
             Math.abs(reading.midiFloat - m) <= 0.15;
           ctx.fillStyle = hitLocked
             ? "rgb(22 163 74 / 0.09)"
-            : "rgb(63 92 240 / 0.05)";
+            : "rgb(63 92 240 / 0.055)";
           ctx.fillRect(0, y - pxPerSemitone * 0.44, width, pxPerSemitone * 0.88);
         } else if (mode === "cmajor" && isC) {
-          ctx.fillStyle = "rgb(63 92 240 / 0.035)";
+          ctx.fillStyle = "rgb(63 92 240 / 0.04)";
           ctx.fillRect(0, y - pxPerSemitone * 0.44, width, pxPerSemitone * 0.88);
+        } else if (!isNatural) {
+          // Subtle piano-roll chromatic lane tint for sharp/flat semitones
+          ctx.fillStyle = "rgb(241 245 253 / 0.62)";
+          ctx.fillRect(48, y - pxPerSemitone * 0.46, width - 60, pxPerSemitone * 0.92);
         }
 
         ctx.beginPath();

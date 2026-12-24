@@ -9,9 +9,10 @@ import {
   FINISH_OUTCOMES,
   optionalNumber,
 } from "../domain/guidance";
-import { teacherPrescription } from "../domain/prescription";
-import { OUTCOMES } from "../storage/practice-store";
+import { teacherPrescription, todayPractice } from "../domain/prescription";
+import { OUTCOMES, activeLogs } from "../storage/practice-store";
 import { message, type Outcome } from "../domain/types";
+import { StageArt } from "./stage-art";
 import { showScore, closeScore } from "../../app/score-viewer.js";
 import { showTuner, closeTuner } from "../../app/tuner.js";
 import {
@@ -80,8 +81,10 @@ const utilityIcons = {
   ),
 };
 
-const DIAL_RADIUS = 134;
-const DIAL_CIRCUMFERENCE = 2 * Math.PI * DIAL_RADIUS;
+const OUTER_DIAL_RADIUS = 134;
+const OUTER_DIAL_CIRCUMFERENCE = 2 * Math.PI * OUTER_DIAL_RADIUS;
+const INNER_SWEEP_RADIUS = 110;
+const INNER_SWEEP_CIRCUMFERENCE = 2 * Math.PI * INNER_SWEEP_RADIUS;
 
 function weekSessionCount(logs: { deletedAt: string | null; practicedAt: string }[]) {
   const now = new Date();
@@ -93,16 +96,17 @@ function weekSessionCount(logs: { deletedAt: string | null; practicedAt: string 
 }
 
 const dialTicks = Array.from({ length: 60 }, (_, i) => {
+  const cardinal = i % 15 === 0;
   const major = i % 5 === 0;
   return (
     <line
       key={i}
       x1="140"
-      y1={major ? "10" : "14"}
+      y1={cardinal ? "14" : major ? "16" : "18"}
       x2="140"
-      y2={major ? "22" : "19"}
-      stroke={major ? "#94a3b8" : "#dce3f0"}
-      strokeWidth={major ? "2.4" : "1.4"}
+      y2={cardinal ? "25" : major ? "24" : "22"}
+      stroke={cardinal ? "#64748b" : major ? "#9aa7bd" : "#dce3f0"}
+      strokeWidth={cardinal ? "2.4" : major ? "1.9" : "1.2"}
       strokeLinecap="round"
       transform={`rotate(${i * 6} 140 140)`}
     />
@@ -136,6 +140,9 @@ export function Workspace() {
     c.assignment(e.id)?.version || s.assignments!.version,
     c.assignment(e.id),
   );
+  const practicedInStage = lessons.filter((l) =>
+    s.logs.some((x) => !x.deletedAt && x.entryId === l.id),
+  ).length;
   const target = s.draft?.entryId || e.id;
   const currentStage = STAGES.find((x) => x.id === stage)!;
   const lessonGoal = s.goals.lessons[e.id];
@@ -279,11 +286,18 @@ export function Workspace() {
               {currentStage.title}
               <span>{lessons.length} 课</span>
             </h2>
+            {practicedInStage > 0 && (
+              <span
+                className={`stage-progress-badge ${practicedInStage === lessons.length ? "is-complete" : ""}`}
+              >
+                已练 {practicedInStage}/{lessons.length}
+              </span>
+            )}
           </div>
           <ul>
             {lessons.map((l) => {
-              const logs = s.logs.filter(
-                (x) => !x.deletedAt && x.entryId === l.id,
+              const logs = activeLogs(s.logs).filter(
+                (x) => x.entryId === l.id,
               );
               const latestOutcome = logs.find((x) => x.outcome)?.outcome ?? null;
               const lp = teacherPrescription(c.assignment(l.id));
@@ -343,7 +357,7 @@ export function Workspace() {
                 </span>
                 <h2>{shortTitle(e)}</h2>
               </div>
-              <img className="detail-art" src="./assets/fretboard.svg" alt="" />
+              <StageArt stage={e.stage} className="detail-art" />
             </div>
             <Requirements id={e.id} />
             {g.last && (
@@ -508,7 +522,18 @@ export function Focus() {
       </>
     );
   const e = c.lesson(d.entryId),
-    p = teacherPrescription(c.assignment(e.id));
+    a = c.assignment(e.id),
+    p = teacherPrescription(a),
+    daily = todayPractice(s.logs, s.draft, a);
+  const dailyRatio =
+    daily.targetSeconds && daily.targetSeconds > 0
+      ? Math.min(1, daily.seconds / daily.targetSeconds)
+      : 0;
+  const minuteProgress =
+    d.elapsedMs > 0 ? (((d.elapsedMs / 1000) % 60) || 60) / 60 : 0;
+  const sweepAngleRad = (minuteProgress * 360 - 90) * (Math.PI / 180);
+  const sweepTipX = 140 + INNER_SWEEP_RADIUS * Math.cos(sweepAngleRad);
+  const sweepTipY = 140 + INNER_SWEEP_RADIUS * Math.sin(sweepAngleRad);
   const showScorePane =
     s.focusView === "score" || s.focusView === "score-pitch";
   const showPitchPane =
@@ -699,33 +724,68 @@ export function Focus() {
                 viewBox="0 0 280 280"
                 aria-hidden="true"
               >
+                {/* Outer structural / daily-dose progress track */}
                 <circle
                   cx="140"
                   cy="140"
-                  r={DIAL_RADIUS}
+                  r={OUTER_DIAL_RADIUS}
                   fill="none"
-                  stroke="#e2e8f0"
-                  strokeWidth="2.5"
+                  stroke="#e9eef8"
+                  strokeWidth={daily.targetSeconds ? "4" : "2"}
                 />
-                {d.elapsedMs > 0 && (
+                {daily.targetSeconds !== null && dailyRatio > 0 && (
                   <circle
-                    className="timer-sweep"
+                    className="timer-daily-arc"
                     cx="140"
                     cy="140"
-                    r={DIAL_RADIUS}
+                    r={OUTER_DIAL_RADIUS}
                     fill="none"
-                    stroke="#3f5cf0"
-                    strokeWidth="3.5"
+                    stroke={daily.completed ? "#16a34a" : "#8aa0ff"}
+                    strokeWidth="4"
                     strokeLinecap="round"
-                    strokeDasharray={DIAL_CIRCUMFERENCE}
-                    strokeDashoffset={
-                      DIAL_CIRCUMFERENCE *
-                      (1 - (((d.elapsedMs / 1000) % 60) || 60) / 60)
-                    }
+                    strokeDasharray={OUTER_DIAL_CIRCUMFERENCE}
+                    strokeDashoffset={OUTER_DIAL_CIRCUMFERENCE * (1 - dailyRatio)}
                     transform="rotate(-90 140 140)"
                   />
                 )}
                 {dialTicks}
+                {/* Inner seconds orbit track */}
+                <circle
+                  cx="140"
+                  cy="140"
+                  r={INNER_SWEEP_RADIUS}
+                  fill="none"
+                  stroke="#eef2fb"
+                  strokeWidth="2"
+                />
+                {d.elapsedMs > 0 && (
+                  <>
+                    <circle
+                      className="timer-sweep"
+                      cx="140"
+                      cy="140"
+                      r={INNER_SWEEP_RADIUS}
+                      fill="none"
+                      stroke={d.running ? "#3f5cf0" : "#94a3b8"}
+                      strokeWidth="3.2"
+                      strokeLinecap="round"
+                      strokeDasharray={INNER_SWEEP_CIRCUMFERENCE}
+                      strokeDashoffset={
+                        INNER_SWEEP_CIRCUMFERENCE * (1 - minuteProgress)
+                      }
+                      transform="rotate(-90 140 140)"
+                    />
+                    <circle
+                      className="timer-sweep-tip"
+                      cx={sweepTipX}
+                      cy={sweepTipY}
+                      r="4.2"
+                      fill={d.running ? "#3f5cf0" : "#94a3b8"}
+                      stroke="#ffffff"
+                      strokeWidth="1.8"
+                    />
+                  </>
+                )}
               </svg>
               <div className="timer-content">
                 <p id="timer-state" role="status">

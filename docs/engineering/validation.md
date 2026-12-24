@@ -549,3 +549,33 @@ reference), Finish card, Catalog, History/Charts, and unified dialogs:
 Limits: physical guitar/microphone acoustics, bundled private course-pack
 assets, Android APK packaging, and Windows installer verification were not run
 in this pass.
+
+### Studio craft aesthetic elevation pass — 2026-12-24
+
+A follow-up aesthetic craft pass elevated tonal depth, instrument typography,
+bespoke stage artwork, Focus studio serenity, fretboard/tuner/pitch visuals,
+gallery-grade history charts, and progressive CSS Anchor Positioning motion
+while preserving Brilliant Tactile Studio light styling, ADR 0007/0008
+invariants, and zero explanatory clutter:
+
+- Fixed a real ordering bug in `Workspace` where exercise-row proficiency badges
+  read the oldest matching log instead of sorting via `activeLogs()`.
+- Scoped header `backdrop-filter` to `>= 761px` so mobile fixed bottom
+  navigation is never trapped inside a header containing block.
+- Updated `docs/images/` showcase captures (`practice-workspace.png`,
+  `desktop-client.png`, `focus-studio.png`, `tuner.png`, `pitch-stage.png`) from
+  clean fresh profiles plus clearly labeled synthetic QA chart captures
+  (`history-review-synthetic.png`, `history-charts-synthetic.png`), documented
+  in `docs/images/README.md`.
+- `npm run typecheck`, `npm run lint`, `npm run test:ui` (6/6), and
+  `npm run build` (31 sanitized assets): passed.
+- `npm run test:web` (Playwright with local Chrome across 1440/1280/800/768/390
+  viewports): 37 passed, 1 skipped (bundled private-course-pack test skipped in
+  lightweight build).
+- `npm run test:desktop` (real Electron desktop smoke on macOS ARM64): passed.
+- `npm test`: 76/77 Node tests passed; 1 test (`tests/audio-score.test.mjs`)
+  failed because `ffmpeg` is not installed on this machine's PATH.
+
+Limits: physical guitar/microphone acoustics, bundled private course-pack
+assets, Android APK packaging, and Windows installer verification were not run
+in this pass.
