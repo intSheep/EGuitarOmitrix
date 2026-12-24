@@ -117,6 +117,7 @@ let db: IDBDatabase | null = null,
   watchAway = false;
 let reviewQueue: Promise<void> = Promise.resolve();
 let timer: ReturnType<typeof setInterval> | undefined;
+let noticeTimer: ReturnType<typeof setTimeout> | undefined;
 const metro = new Metronome((beat: number) => {
   document.querySelectorAll(".beats").forEach((group) => {
     group
@@ -138,7 +139,20 @@ const patch = (changes: Partial<Snapshot>) => {
   state = { ...state, ...changes };
   listeners.forEach((l) => l());
 };
-export const notify = (text: string) => patch({ notice: text });
+export const notify = (text: string) => {
+  if (noticeTimer) {
+    clearTimeout(noticeTimer);
+    noticeTimer = undefined;
+  }
+  patch({ notice: text });
+  if (text) {
+    noticeTimer = setTimeout(() => {
+      noticeTimer = undefined;
+      if (state.notice === text) patch({ notice: "" });
+    }, 4500);
+  }
+};
+export const dismissSaved = () => patch({ saved: null });
 export const run = (action: () => Promise<unknown> | void) => {
   Promise.resolve()
     .then(action)
@@ -440,7 +454,6 @@ export async function saveResult(bpm: number | null, outcome: Outcome | null) {
     release?.();
     release = null;
     navigate(`practice?lesson=${log.entryId}`);
-    notify("已保存");
   });
 }
 export function setFocusView(view: FocusMainView) {
@@ -865,6 +878,10 @@ export async function initialize() {
 }
 export function disposeController() {
   clearInterval(timer);
+  if (noticeTimer) {
+    clearTimeout(noticeTimer);
+    noticeTimer = undefined;
+  }
   closeTuner();
   closePositionReference();
   stopPitchCapture();

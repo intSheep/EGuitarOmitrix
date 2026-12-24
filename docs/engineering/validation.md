@@ -521,3 +521,31 @@ from the clean electric preset produced the expected C4, D4 and E4 in the
 first measure. Guitar Pro 8 recognized the same correction on P033 and kept
 string playback enabled on P026. The candidate disables the marker for the 28
 pitch-only scores. Notation, tempo, backing audio and source assets are preserved.
+
+
+### Self-evident UI polish and hands-on QA pass — 2026-12-23
+
+Hands-on interactive testing across desktop browser (1280×800), simulated macOS
+client (1280×760), and mobile (390×844) identified layout regressions, CSS
+specificity overrides, missing personal-goal visibility, duplicate save notices,
+and explanatory small-print clutter. After refining the Workspace, Focus studio
+(timer, metronome, score empty dropzone, realtime pitch stage, tuner, fretboard
+reference), Finish card, Catalog, History/Charts, and unified dialogs:
+
+- `npm run typecheck`: passed.
+- `npm run lint`: passed.
+- `npm run test:ui`: 6/6 Vitest UI tests passed.
+- `npm run build`: built 31 sanitized assets (lightweight build, course media
+  excluded).
+- `npm run test:web` (Playwright with local Chrome across 1440/1280/800/768/390
+  viewports): 37 passed, 1 skipped (bundled private-course-pack test skipped in
+  lightweight build).
+- `npm run test:desktop` (real Electron desktop smoke on macOS ARM64): passed
+  offline UI, score playback, sandbox, microphone lifecycle, background cleanup,
+  backup export, outbound links, and restart persistence.
+- `npm test`: 76/77 Node tests passed; 1 test (`tests/audio-score.test.mjs`)
+  failed because `ffmpeg` is not installed on this machine's PATH.
+
+Limits: physical guitar/microphone acoustics, bundled private course-pack
+assets, Android APK packaging, and Windows installer verification were not run
+in this pass.

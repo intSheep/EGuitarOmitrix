@@ -69,12 +69,19 @@ export async function showScore(entryId, title, { host = null, onClose = null, o
   dialog.setAttribute('role', host ? 'region' : 'dialog');
   dispose();
   const token = generation;
-  dialog.innerHTML = `<header class="score-heading"><h2 id="score-title">${esc(title)}</h2><button class="button secondary" id="score-close">关闭乐谱</button></header><div class="score-controls"><label id="score-choice-label" hidden>本课乐谱 <select id="score-choice" aria-label="本课乐谱"></select></label><button class="button primary" id="score-play" disabled>播放乐谱</button><button class="button secondary" id="score-gp" disabled>下载 GP 文件</button><label>BPM <input id="score-bpm" type="number" min="20" max="300" disabled></label><label><input id="score-loop" type="checkbox">循环</label><details class="score-options"><summary>更多</summary><div class="score-options-menu"><button id="score-stop" disabled>回到开头</button><label title="按当前速度和拍号预备后播放"><input id="score-count-in" type="checkbox" disabled>一小节预备拍</label><label class="score-file">载入本地谱<input id="score-file" type="file" disabled accept=".gp,.gp3,.gp4,.gp5,.gpx,.musicxml,.xml,.mxl"></label><button id="score-xml" hidden>下载 MusicXML</button><button id="score-source" hidden>原谱画面</button></div></details></div><p id="score-count-in-status" role="status" hidden></p><p id="score-status" role="status">正在加载乐谱…</p><div id="score-render"></div><div id="score-images" hidden></div>`;
+  dialog.innerHTML = `<header class="score-heading"><h2 id="score-title">${esc(title)}</h2><button class="button secondary" id="score-close">关闭乐谱</button></header><div class="score-controls"><label id="score-choice-label" hidden>本课乐谱 <select id="score-choice" aria-label="本课乐谱"></select></label><button class="button primary" id="score-play" disabled>播放乐谱</button><button class="button secondary" id="score-gp" disabled>下载 GP 文件</button><label class="score-bpm-field">BPM <input id="score-bpm" type="number" min="20" max="300" disabled></label><label class="score-loop-field"><input id="score-loop" type="checkbox" disabled>循环</label><details class="score-options"><summary>更多</summary><div class="score-options-menu"><button id="score-stop" disabled>回到开头</button><label title="按当前速度和拍号预备后播放"><input id="score-count-in" type="checkbox" disabled>一小节预备拍</label><label class="score-file">载入本地谱<input id="score-file" type="file" disabled accept=".gp,.gp3,.gp4,.gp5,.gpx,.musicxml,.xml,.mxl"></label><button id="score-xml" hidden>下载 MusicXML</button><button id="score-source" hidden>原谱画面</button></div></details></div><p id="score-count-in-status" role="status" hidden></p><p id="score-status" role="status">正在加载乐谱…</p><div id="score-empty" class="score-empty-dropzone" hidden><div class="score-empty-icon" aria-hidden="true"><svg viewBox="0 0 48 48" fill="none"><rect x="8" y="6" width="32" height="36" rx="6" stroke="currentColor" stroke-width="2.5"/><path d="M16 18h16M16 25h16M16 32h10" stroke="currentColor" stroke-width="2.5" stroke-linecap="round"/><circle cx="32" cy="31" r="3" fill="currentColor"/></svg></div><h3>载入本地乐谱</h3><div class="score-format-pills"><span>GP</span><span>GPX</span><span>MusicXML</span></div><label class="button primary score-empty-cta" for="score-file">选择乐谱文件</label></div><div id="score-render"></div><div id="score-images" hidden></div>`;
+  dialog.dataset.scoreState = "loading";
   dialog.querySelector("#score-count-in").checked = countInEnabled;
   dialog.querySelector('.score-heading').hidden = !!host;
   dialog.querySelector("#score-close").onclick = onClose || (() => dialog.close());
   if (!dialog.open) { if (host) dialog.show(); else dialog.showModal(); }
   const status = dialog.querySelector("#score-status");
+  const emptyCard = dialog.querySelector("#score-empty");
+  const setEmptyState = (isEmpty) => {
+    dialog.dataset.scoreState = isEmpty ? "empty" : "loaded";
+    emptyCard.hidden = !isEmpty;
+    dialog.querySelector("#score-render").hidden = isEmpty;
+  };
   try {
     sdk ??= await import(/* @vite-ignore */ new URL("./vendor/alphatab/alphaTab.min.mjs", document.baseURI).href);
     if (token !== generation) return;
@@ -152,7 +159,7 @@ export async function showScore(entryId, title, { host = null, onClose = null, o
       if (token !== generation) return;
       loaded = true;
       position = null;
-      dialog.querySelector("#score-render").hidden = false;
+      setEmptyState(false);
       lastRenderWidth = renderHost.clientWidth || lastRenderWidth;
       dialog.querySelector("#score-loop").disabled = false;
       const tempo = score.tempo;
@@ -284,8 +291,7 @@ export async function showScore(entryId, title, { host = null, onClose = null, o
         status.textContent = "无法读取乐谱：" + e.message;
       }
     };
-    dialog.querySelector("#score-file").onchange = async (e) => {
-      const file = e.target.files[0];
+    const openLocalFile = async (file) => {
       if (!file) return;
       if (file.size > 20 * 1024 * 1024) {
         status.textContent = "请选择小于 20 MB 的乐谱";
@@ -296,6 +302,7 @@ export async function showScore(entryId, title, { host = null, onClose = null, o
       cancelPreparation();
       player.stop();
       loaded = false;
+      setEmptyState(false);
       update();
       defaultBpm = null;
       dialog.querySelector("#score-source").hidden = true;
@@ -305,6 +312,22 @@ export async function showScore(entryId, title, { host = null, onClose = null, o
       if (token !== generation || current !== selection) return;
       await load(bytes, /\.(musicxml|xml)$/i.test(file.name), /\.gp$/i.test(file.name));
     };
+    dialog.querySelector("#score-file").onchange = async (e) => {
+      await openLocalFile(e.target.files[0]);
+    };
+    emptyCard.addEventListener("dragover", (e) => {
+      e.preventDefault();
+      emptyCard.dataset.dragging = "true";
+    });
+    emptyCard.addEventListener("dragleave", () => {
+      delete emptyCard.dataset.dragging;
+    });
+    emptyCard.addEventListener("drop", (e) => {
+      e.preventDefault();
+      delete emptyCard.dataset.dragging;
+      const file = e.dataTransfer?.files?.[0];
+      if (file) void openLocalFile(file);
+    });
     dialog.querySelector('.score-options-menu').addEventListener('click', e => {
       if (e.target.closest('button')) dialog.querySelector('.score-options').open = false;
     });
@@ -312,15 +335,16 @@ export async function showScore(entryId, title, { host = null, onClose = null, o
     const response = await fetch("./local-scores/index.json");
     if (token !== generation || manualSelected) return;
     if (!response.ok) {
-      status.textContent =
-        "这项练习还没有谱，可载入本地 MusicXML 或 Guitar Pro 文件。";
+      setEmptyState(true);
+      status.textContent = "暂无内置谱 · 可载入本地谱";
       return;
     }
     const index = await response.json();
     if (token !== generation || manualSelected) return;
     const items = index.items.filter((i) => i.entryId === entryId || i.entryIds?.includes(entryId));
     if (!items.length) {
-      status.textContent = "这项练习还没有谱，可载入本地 MusicXML 或 Guitar Pro 文件。";
+      setEmptyState(true);
+      status.textContent = "暂无内置谱 · 可载入本地谱";
       return;
     }
     const choice = dialog.querySelector("#score-choice");
@@ -347,10 +371,11 @@ export async function showScore(entryId, title, { host = null, onClose = null, o
       dialog.querySelector("#score-source").textContent = "原谱画面";
       const path = item.acceptedAudioGp || item.gp || item.xml;
       if (!path) {
+        setEmptyState(false);
         dialog.querySelector("#score-images").hidden = false;
         dialog.querySelector("#score-render").hidden = true;
         dialog.querySelector("#score-source").hidden = true;
-        status.textContent = item.referenceOnly ? "课程图示" : "这份原谱暂未转成可播放乐谱";
+        status.textContent = item.referenceOnly ? "课程图示" : "原谱图示";
         return;
       }
       status.textContent = "正在加载乐谱…";

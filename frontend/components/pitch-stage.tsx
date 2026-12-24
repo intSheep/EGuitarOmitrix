@@ -441,12 +441,12 @@ export function PitchStage({
 
       const compact = width < 640;
       const tight = compact && height < 230;
-      const spanSemitones = tight ? 12 : SPAN_SEMITONES;
+      const spanSemitones = tight ? 10 : SPAN_SEMITONES;
       const playheadX = compact ? width * 0.78 : Math.max(220, width - 275);
-      const topPad = compact ? (tight ? 96 : 104) : 26;
-      const bottomPad = compact ? (tight ? 12 : 28) : 40;
+      const topPad = compact ? (tight ? 88 : 100) : 26;
+      const bottomPad = compact ? (tight ? 12 : 26) : 36;
       const drawableHeight = Math.max(
-        tight ? 48 : 120,
+        tight ? 52 : 120,
         height - topPad - bottomPad,
       );
       const pxPerSemitone = drawableHeight / spanSemitones;
@@ -528,6 +528,49 @@ export function PitchStage({
       ctx.textBaseline = "middle";
       ctx.textAlign = "left";
 
+      const placedLabelYs: number[] = [];
+      const minLabelGap = tight ? 15 : 13;
+      const canDrawLabel = (y: number, force: boolean) => {
+        if (force) {
+          placedLabelYs.push(y);
+          return true;
+        }
+        if (placedLabelYs.some((py) => Math.abs(py - y) < minLabelGap)) {
+          return false;
+        }
+        placedLabelYs.push(y);
+        return true;
+      };
+
+      // Reserve priority labels first (active/locked/flashing/open/C) so dense
+      // compact viewports never collide vertically on the Y-axis.
+      const labelDrawSet = new Set<number>();
+      for (let m = maxMidi; m >= minMidi; m--) {
+        const y = midiToY(m);
+        if (y < topPad - 6 || y > height - bottomPad + 6) continue;
+        const pitchIdx = ((m % 12) + 12) % 12;
+        const isC = pitchIdx === 0;
+        const highlightOpen = mode === "strings" && OPEN_STRING_LABELS.has(m);
+        const isPriority =
+          activeMidi === m ||
+          lockedMidi === m ||
+          (flashActive && state.flashMidi === m) ||
+          highlightOpen ||
+          isC;
+        if (isPriority && canDrawLabel(y, activeMidi === m || lockedMidi === m)) {
+          labelDrawSet.add(m);
+        }
+      }
+      for (let m = maxMidi; m >= minMidi; m--) {
+        if (labelDrawSet.has(m)) continue;
+        const y = midiToY(m);
+        if (y < topPad - 6 || y > height - bottomPad + 6) continue;
+        const pitchIdx = ((m % 12) + 12) % 12;
+        if (NATURAL_NOTES.has(pitchIdx) && canDrawLabel(y, false)) {
+          labelDrawSet.add(m);
+        }
+      }
+
       for (let m = minMidi; m <= maxMidi; m++) {
         const y = midiToY(m);
         if (y < topPad - 8 || y > height - bottomPad + 8) continue;
@@ -590,7 +633,7 @@ export function PitchStage({
         ctx.stroke();
         ctx.setLineDash([]);
 
-        if (isNatural || isActive || isLocked || isFlashing || highlightOpen) {
+        if (labelDrawSet.has(m)) {
           const baseLabel = `${NOTE_NAMES[pitchIdx]}${Math.floor(m / 12) - 1}`;
           const label = highlightOpen && !compact ? openLabel : baseLabel;
           ctx.fillStyle =
@@ -822,6 +865,10 @@ export function PitchStage({
       <div className="pitch-stage-top">
         <div className="pitch-stage-controls">
           <div className="pitch-input-wrap">
+            <span
+              className={`pitch-live-dot ${capture.status === "listening" ? "is-live" : capture.status === "error" ? "is-error" : ""}`}
+              aria-hidden="true"
+            />
             <label htmlFor={deviceSelectId} className="sr-only">
               输入设备
             </label>
@@ -867,9 +914,6 @@ export function PitchStage({
               </button>
             ))}
           </div>
-          <span className="pitch-stage-status" role="status">
-            {capture.message}
-          </span>
           <div className="pitch-stage-actions">
             {capture.status === "listening" && (
               <Button
@@ -911,6 +955,14 @@ export function PitchStage({
             </Button>
           </div>
         </div>
+        {capture.message && (
+          <div
+            className={`pitch-stage-status ${capture.status === "error" ? "is-error" : ""}`}
+            role="status"
+          >
+            {capture.message}
+          </div>
+        )}
       </div>
 
       <div className="pitch-stage-board" ref={boardRef}>

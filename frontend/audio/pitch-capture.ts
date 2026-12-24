@@ -45,7 +45,7 @@ const frameListeners = new Set<(frame: PitchFrame) => void>();
 
 let snapshot: PitchCaptureSnapshot = {
   status: "idle",
-  message: "开启麦克风，实时显示琴声与人声音高。",
+  message: "",
   devices: [],
   selectedDeviceId: "",
 };
@@ -295,7 +295,7 @@ export async function startPitchCapture(
 
     emitStatus({
       status: "listening",
-      message: "正在聆听 · 拨弦或哼唱即可看到音高轨迹",
+      message: "",
     });
     void refreshPitchDevices(token);
 
@@ -317,16 +317,7 @@ export async function startPitchCapture(
           rms: raw.rms,
           timestamp: now,
         });
-        if (step.reading) {
-          emitStatus({ message: "正在追踪音高 · 点击左侧音名可听基准音" });
-        } else {
-          emitStatus({
-            message:
-              raw.rms < 0.0022
-                ? "正在聆听 · 拨弦或哼唱即可看到音高轨迹"
-                : "正在捕捉音高 · 保持单音更稳定",
-          });
-        }
+        emitStatus({ message: "" });
       }
       sampleTimer = setTimeout(sample, SAMPLE_INTERVAL_MS);
     };

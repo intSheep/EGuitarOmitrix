@@ -50,4 +50,7 @@ it("escapes historical labels, keeps tempo observations separate and paginates e
   expect(document.querySelectorAll("tbody tr")).toHaveLength(20);
   expect(document.querySelectorAll(".tempo-chart circle")).toHaveLength(21);
   expect(document.querySelector(".tempo-chart polyline")).toBeNull();
+  expect(
+    screen.queryByText(/逐次记录；练习段落未区分/),
+  ).not.toBeInTheDocument();
 });
