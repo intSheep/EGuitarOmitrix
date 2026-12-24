@@ -1,6 +1,6 @@
 import { checkUpdates, isAndroid } from "../platform/client";
 import { EffortReview } from "./effort-review";
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useId, useRef, useState } from "react";
 import { useLocation } from "react-router-dom";
 import * as c from "../controllers/practice";
 import { attachLightDismiss } from "../platform/dialog-utils";
@@ -809,6 +809,8 @@ function Graph({
   points: ChartPoint[];
   tempo?: boolean;
 }) {
+  const gradId = useId().replace(/:/g, "");
+  const [activeId, setActiveId] = useState<string | null>(null);
   if (!points.length)
     return (
       <p className="chart-empty">
@@ -825,6 +827,25 @@ function Graph({
   const fmt = (v: number) =>
     tempo ? `${v}` : maxVal < 60 ? clock(v) : `${Math.round(v / 60)}m`;
   const flatAxis = minVal === maxVal;
+  const stepPairs = coords.flatMap((p, i) =>
+    i ? [[p.x, coords[i - 1].y] as const, [p.x, p.y] as const] : [[p.x, p.y] as const],
+  );
+  const areaPath =
+    !tempo && stepPairs.length > 0
+      ? `M${stepPairs[0][0]},176 ${stepPairs.map(([x, y]) => `L${x},${y}`).join(" ")} L${stepPairs.at(-1)![0]},176 Z`
+      : "";
+  const activePoint = activeId
+    ? coords.find((p) => p.id === activeId) ?? null
+    : null;
+  const tooltipWidth = 148;
+  const tooltipX = activePoint
+    ? Math.max(58, Math.min(604 - tooltipWidth, activePoint.x - tooltipWidth / 2))
+    : 0;
+  const tooltipY = activePoint
+    ? activePoint.y > 76
+      ? activePoint.y - 54
+      : activePoint.y + 14
+    : 0;
   return (
     <svg
       className={`review-chart ${tempo ? "tempo-chart" : "duration-chart"}`}
@@ -835,7 +856,16 @@ function Graph({
           ? "逐次自评稳定 BPM，精确值见下方明细"
           : "累计练习时长，精确值见下方明细"
       }
+      onMouseLeave={() => setActiveId(null)}
     >
+      {!tempo && (
+        <defs>
+          <linearGradient id={`dur-area-${gradId}`} x1="0" y1="0" x2="0" y2="1">
+            <stop offset="0%" stopColor="#3f5cf0" stopOpacity="0.18" />
+            <stop offset="100%" stopColor="#3f5cf0" stopOpacity="0.01" />
+          </linearGradient>
+        </defs>
+      )}
       <path className="chart-grid" d="M56 34H604M56 105H604" />
       <path className="chart-axis" d="M56 34V176H604" />
       {flatAxis ? (
@@ -857,51 +887,114 @@ function Graph({
           </text>
         </>
       )}
+      {!tempo && areaPath && (
+        <path
+          className="chart-area"
+          d={areaPath}
+          fill={`url(#dur-area-${gradId})`}
+        />
+      )}
       {!tempo && (
         <polyline
           className="duration-path"
-          points={coords
-            .flatMap((p, i) =>
-              i
-                ? [`${p.x},${coords[i - 1].y}`, `${p.x},${p.y}`]
-                : [`${p.x},${p.y}`],
-            )
-            .join(" ")}
+          points={stepPairs.map(([x, y]) => `${x},${y}`).join(" ")}
+        />
+      )}
+      {activePoint && (
+        <line
+          className="chart-crosshair"
+          x1={activePoint.x}
+          y1="34"
+          x2={activePoint.x}
+          y2="176"
         />
       )}
       <text x="56" y="18" className="chart-unit">
         {tempo ? "BPM" : "累计时长"}
       </text>
-      {coords.map((p) => (
-        <g key={p.id}>
-          <circle cx={p.x} cy={p.y} r="5" className="observation">
-            <title>
-              {new Date(p.at).toLocaleString("zh-CN")} ·{" "}
-              {tempo ? `${p.value} BPM` : clock(p.value)}
-            </title>
-          </circle>
-          {coords.length <= 6 && (
-            <text
-              x={p.x}
-              y={Math.max(30, p.y - 12)}
-              textAnchor="middle"
-              className="chart-point-label"
+      {coords.map((p) => {
+        const isHovered = activeId === p.id;
+        return (
+          <g
+            key={p.id}
+            className={`chart-point-group ${isHovered ? "is-hovered" : ""}`}
+            tabIndex={0}
+            aria-label={`${new Date(p.at).toLocaleDateString("zh-CN")} ${tempo ? `${p.value} BPM` : clock(p.value)}`}
+            onMouseEnter={() => setActiveId(p.id)}
+            onFocus={() => setActiveId(p.id)}
+            onBlur={() => setActiveId((prev) => (prev === p.id ? null : prev))}
+          >
+            <rect
+              className="chart-hit-target"
+              x={p.x - 14}
+              y={p.y - 14}
+              width="28"
+              height="28"
+              rx="14"
+              fill="transparent"
+            />
+            <circle
+              cx={p.x}
+              cy={p.y}
+              r={isHovered ? "6.5" : "5"}
+              className="observation"
             >
-              {tempo ? `${p.value}` : clock(p.value)}
-            </text>
-          )}
+              <title>
+                {new Date(p.at).toLocaleString("zh-CN")} ·{" "}
+                {tempo ? `${p.value} BPM` : clock(p.value)}
+              </title>
+            </circle>
+            {coords.length <= 6 && !activePoint && (
+              <text
+                x={p.x}
+                y={Math.max(30, p.y - 12)}
+                textAnchor="middle"
+                className="chart-point-label"
+              >
+                {tempo ? `${p.value}` : clock(p.value)}
+              </text>
+            )}
+          </g>
+        );
+      })}
+      {activePoint && (
+        <g className="chart-tooltip" pointerEvents="none">
+          <rect
+            className="chart-tooltip-box"
+            x={tooltipX}
+            y={tooltipY}
+            width={tooltipWidth}
+            height="42"
+            rx="10"
+          />
+          <text
+            className="chart-tooltip-text"
+            x={tooltipX + tooltipWidth / 2}
+            y={tooltipY + 18}
+            textAnchor="middle"
+          >
+            {tempo ? `${activePoint.value} BPM` : `累计 ${clock(activePoint.value)}`}
+          </text>
+          <text
+            className="chart-tooltip-sub"
+            x={tooltipX + tooltipWidth / 2}
+            y={tooltipY + 33}
+            textAnchor="middle"
+          >
+            {new Date(activePoint.at).toLocaleDateString("zh-CN")}
+          </text>
         </g>
-      ))}
+      )}
       {singleDate ? (
-        <text x={coords[0].x} y="206" textAnchor="middle">
+        <text x={coords[0].x} y="206" textAnchor="middle" className="chart-tick">
           {firstDate}
         </text>
       ) : (
         <>
-          <text x="56" y="206">
+          <text x="56" y="206" className="chart-tick">
             {firstDate}
           </text>
-          <text x="604" y="206" textAnchor="end">
+          <text x="604" y="206" textAnchor="end" className="chart-tick">
             {lastDate}
           </text>
         </>

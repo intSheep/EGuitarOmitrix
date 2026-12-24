@@ -4147,3 +4147,649 @@ html[data-client="desktop"] .review-filters a.button.secondary[aria-current="pag
     width: 100%;
   }
 }
+
+/* ==========================================================================
+   Studio Craft Elevation — Tonal Depth, Instrument Craft, Gallery Charts & Micro-Motion
+   ========================================================================== */
+
+:root {
+  --font-display-num:
+    "SF Pro Display", "Avenir Next", "DIN Alternate", "Helvetica Neue",
+    ui-sans-serif, -apple-system, BlinkMacSystemFont, sans-serif;
+  --surface-canvas: #f5f7fc;
+  --surface-card: #ffffff;
+  --surface-recessed: #f4f7fd;
+  --border-hairline: rgb(22 32 64 / 0.085);
+  --shadow-card:
+    0 1px 2px rgb(15 23 42 / 0.04),
+    0 10px 26px -12px rgb(23 36 86 / 0.08);
+  --ease-studio: cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+/* 1. Typography & Instrument Numerals (Modern Web Guidance: typography) */
+h1,
+.detail-hero h2,
+.finish-header h1,
+.lesson-review-title h2,
+.score-empty-dropzone h3 {
+  text-wrap: balance;
+}
+#timer-value,
+.finish-time-main strong,
+#tuner-note,
+.pitch-hero-note,
+.stat-grid strong,
+.lesson-metric-card strong,
+#metro-panel.metro-bar #bpm,
+[data-session-time],
+[data-watch-clock] {
+  font-family: var(--font-display-num);
+  font-variant-numeric: tabular-nums;
+}
+
+/* 2. Tonal Surface Layering (replaces heavy 2px container border fatigue) */
+body:not(.is-focusing) {
+  background: var(--surface-canvas);
+}
+body.is-focusing {
+  background: #ffffff;
+}
+body:not(.is-focusing) .app-header {
+  background: #ffffff;
+  border-bottom: 1px solid rgb(22 32 64 / 0.07);
+}
+@media (min-width: 761px) {
+  body:not(.is-focusing) .app-header {
+    background: rgb(255 255 255 / 0.88);
+    backdrop-filter: blur(12px);
+  }
+  html[data-client="desktop"] body:not(.is-focusing) .app-header {
+    background: #eef2fa;
+    border-right: 1px solid #dfe5f2;
+    backdrop-filter: none;
+  }
+  html[data-client="desktop"] body:not(.is-focusing) .workspace {
+    background: var(--surface-canvas);
+  }
+  html[data-client="desktop"] .exercise-list,
+  html[data-client="desktop"] .lesson-detail {
+    border: 1px solid var(--border-hairline);
+    border-radius: 20px;
+    background: var(--surface-card);
+    box-shadow: var(--shadow-card);
+  }
+}
+.exercise-list,
+.lesson-detail,
+.review-panel,
+.stat-grid article,
+.lesson-metric-card,
+.lesson-progress-row,
+.finish-card {
+  border: 1px solid var(--border-hairline);
+  background: var(--surface-card);
+  box-shadow: var(--shadow-card);
+}
+.list-heading {
+  border-bottom: 1px solid rgb(22 32 64 / 0.065);
+}
+.stage-progress-badge {
+  display: inline-flex;
+  align-items: center;
+  padding: 3px 9px;
+  border-radius: 999px;
+  background: #eef2ff;
+  color: #243fc9;
+  font-size: 11.5px;
+  font-weight: 750;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+.stage-progress-badge.is-complete {
+  background: #dcfce7;
+  color: #15803d;
+}
+.exercise-row {
+  border: 1px solid transparent;
+  transition: background-color 140ms ease, border-color 140ms ease;
+}
+.exercise-row:hover {
+  background: #f5f7fd;
+}
+.exercise-row.is-selected {
+  background: #eef2ff;
+  border-color: rgb(63 92 240 / 0.16);
+}
+.exercise-row.is-selected::before {
+  width: 3.5px;
+  left: 0;
+  top: 12px;
+  bottom: 12px;
+  border-radius: 0 4px 4px 0;
+}
+
+/* Recessed inner modules inside white cards */
+.detail-hero {
+  border: 1px solid rgb(63 92 240 / 0.15);
+  background-color: #f4f7ff;
+  background-image:
+    radial-gradient(circle at 88% 20%, rgb(63 92 240 / 0.09), transparent 58%),
+    linear-gradient(to right, rgba(63, 92, 240, 0.05) 1px, transparent 1px),
+    linear-gradient(to bottom, rgba(63, 92, 240, 0.05) 1px, transparent 1px);
+  background-size: 100% 100%, 20px 20px, 20px 20px;
+}
+.detail-hero .detail-art,
+html[data-client] .detail-hero .detail-art {
+  width: 82px;
+  height: 72px;
+  filter: drop-shadow(0 6px 14px rgb(36 63 201 / 0.1));
+}
+@media (prefers-reduced-motion: no-preference) {
+  .stage-art-svg {
+    animation: stage-art-in 260ms var(--ease-studio);
+  }
+}
+@keyframes stage-art-in {
+  from {
+    opacity: 0;
+    transform: translateY(4px) scale(0.96);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+  }
+}
+.spec-card {
+  border: 1px solid rgb(22 32 64 / 0.055);
+  background: var(--surface-recessed);
+}
+.resume-panel {
+  border: 1px solid rgb(63 92 240 / 0.15);
+  border-left: 3.5px solid #3f5cf0;
+  background: #f4f7ff;
+}
+.goal-bar {
+  border: 1px solid rgb(22 32 64 / 0.065);
+  background: #f7f9fe;
+}
+.goal-bar.has-goals {
+  border-color: rgb(63 92 240 / 0.15);
+  background: #f1f5ff;
+}
+.completion {
+  border: 1px solid rgb(63 92 240 / 0.2);
+  background: linear-gradient(135deg, #f4f7ff 0%, #ffffff 74%);
+  box-shadow: var(--shadow-card);
+}
+.stat-grid article:first-child,
+.lesson-metric-card:first-child {
+  background: linear-gradient(145deg, #f4f7ff 0%, #ffffff 72%);
+  border-color: rgb(63 92 240 / 0.15);
+}
+.stat-grid article:first-child strong,
+.lesson-metric-card:first-child strong {
+  color: #243fc9;
+}
+.library-search {
+  background: #ffffff;
+  border: 1px solid var(--border-hairline);
+  box-shadow: 0 1px 2px rgb(15 23 42 / 0.03);
+}
+.library-stages > a[aria-current] {
+  background: #ffffff;
+  color: #243fc9;
+  font-weight: 750;
+  box-shadow: 0 1px 3px rgb(23 36 86 / 0.07);
+}
+.library-content .course-directory {
+  background: #ffffff;
+  border: 1px solid var(--border-hairline);
+  border-radius: 20px;
+  padding: 6px 18px 18px;
+  margin-top: 16px;
+  box-shadow: var(--shadow-card);
+}
+.library-group:first-child {
+  margin-top: 18px;
+}
+
+/* Soften secondary utility buttons so tactile 3D primary controls clearly lead */
+.workspace-quick-tools .button:not([data-action="workspace-pitch"]),
+html[data-client="desktop"] .workspace-quick-tools .button:not([data-action="workspace-pitch"]) {
+  border: 1px solid #dce2f0;
+  background: #ffffff;
+  box-shadow: 0 1px 2px rgb(15 23 42 / 0.04);
+}
+.workspace-quick-tools .button:not([data-action="workspace-pitch"]):hover,
+html[data-client="desktop"] .workspace-quick-tools .button:not([data-action="workspace-pitch"]):hover {
+  border-color: #b7c5ff;
+  background: #f4f7ff;
+  color: #243fc9;
+}
+.stage-pills a.button.secondary:not([aria-current="step"]),
+html[data-client="desktop"] .stage-pills a.button.secondary:not([aria-current="step"]) {
+  border: 1px solid #dce2f0;
+  box-shadow: 0 1px 2px rgb(15 23 42 / 0.04);
+}
+.stage-pills a.button.secondary:not([aria-current="step"]):hover,
+html[data-client="desktop"] .stage-pills a.button.secondary:not([aria-current="step"]):hover {
+  border-color: #b7c5ff;
+  background: #f4f7ff;
+}
+
+/* 3. Focus Studio Streamlining & Dual-Arc Acoustic Timer */
+.focus-page .focus-top,
+html[data-client] .focus-page .focus-top {
+  min-height: 46px;
+  padding: 6px 0 2px;
+  border-bottom: 0;
+}
+.focus-page .focus-toolbar,
+html[data-client] .focus-page .focus-toolbar {
+  padding: 4px 0 10px;
+  border-bottom: 1px solid #edf0f7;
+}
+.focus-page .focus-actions,
+html[data-client] .focus-page .focus-actions {
+  border-top: 1px solid #edf0f7;
+}
+.focus-primary-views {
+  position: relative;
+  border: 1px solid #e1e7f4;
+  background: #f1f4fb;
+}
+.focus-page .focus-utility-tools .focus-tool,
+html[data-client="desktop"] .focus-page .focus-utility-tools .focus-tool {
+  border: 1px solid transparent;
+  background: transparent;
+  box-shadow: none;
+  color: #454e63;
+}
+@media (hover: hover) {
+  .focus-page .focus-utility-tools .focus-tool:hover,
+  html[data-client="desktop"] .focus-page .focus-utility-tools .focus-tool:hover {
+    border-color: #e2e8f5;
+    background: #f3f6fc;
+    color: #243fc9;
+  }
+}
+.focus-page .focus-utility-tools .focus-tool[aria-pressed="true"],
+html[data-client="desktop"] .focus-page .focus-utility-tools .focus-tool[aria-pressed="true"] {
+  background: #eef2ff;
+  color: #243fc9;
+  border-color: #b7c5ff;
+  box-shadow: none;
+}
+.focus-page .ambient-orbit {
+  border: 0;
+  background: radial-gradient(circle, #ffffff 52%, #f4f7ff 100%);
+  box-shadow:
+    0 0 64px 4px rgb(63 92 240 / 0.075),
+    inset 0 0 36px rgb(238 242 255 / 0.8);
+}
+.focus-page .ambient-orbit::after {
+  display: none;
+}
+.timer-daily-arc {
+  transition: stroke-dashoffset 450ms ease-out, stroke 280ms ease;
+}
+.timer-sweep-tip {
+  filter: drop-shadow(0 0 4px rgb(63 92 240 / 0.45));
+}
+.focus-page .daily-progress.is-compact {
+  border: 1px solid rgb(22 32 64 / 0.065);
+  background: #f6f8fd;
+}
+.focus-page .daily-progress.is-compact .spec-card {
+  border: 1px solid rgb(22 32 64 / 0.05);
+  background: #ffffff;
+  box-shadow: 0 1px 2px rgb(15 23 42 / 0.03);
+}
+.position-companion-pane {
+  border: 1px solid var(--border-hairline);
+  box-shadow: var(--shadow-card);
+}
+.focus-page .requirements.is-compact li {
+  border: 1px solid #e3e8f5;
+  background: #f7f9fe;
+}
+.daily-done-pill {
+  border: 1px solid #bbf7d0;
+  box-shadow: 0 1px 4px rgb(22 163 74 / 0.12);
+}
+
+/* 4. Precision Tuner Scale & In-Tune Glow */
+#tuner-dialog {
+  border: 1px solid rgb(22 32 64 / 0.1);
+  box-shadow: 0 24px 72px -12px rgb(15 23 42 / 0.18);
+}
+#tuner-dialog #tuner-readout {
+  border: 1px solid #e4eaf6;
+  background: linear-gradient(180deg, #fafcff 0%, #ffffff 100%);
+  transition: border-color 180ms ease, background 180ms ease, box-shadow 180ms ease;
+}
+#tuner-dialog #tuner-readout[data-direction="in-tune"] {
+  border-color: #86efac;
+  background: linear-gradient(180deg, #f2fef6 0%, #ffffff 100%);
+  box-shadow: 0 0 0 4px rgb(34 197 94 / 0.09);
+}
+#tuner-dialog .tuner-deviation {
+  height: 24px;
+  border-radius: 8px;
+  border: 1px solid #e2e8f5;
+  background: #f3f6fc;
+  overflow: visible;
+}
+#tuner-dialog .tuner-deviation-center {
+  left: 44%;
+  width: 12%;
+  border-radius: 4px;
+  background: rgb(34 197 94 / 0.13);
+  border-inline: 1px solid rgb(34 197 94 / 0.35);
+}
+.tuner-scale-ticks {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  pointer-events: none;
+}
+.tuner-scale-ticks .tick-minor {
+  stroke: #cbd5e1;
+  stroke-width: 1;
+}
+.tuner-scale-ticks .tick-major {
+  stroke: #94a3b8;
+  stroke-width: 1.4;
+}
+.tuner-scale-ticks .tick-center {
+  stroke: #16a34a;
+  stroke-width: 2;
+}
+#tuner-dialog #tuner-needle {
+  top: -4px;
+  width: 4px;
+  height: 30px;
+  border-radius: 999px;
+  background: #3f5cf0;
+  box-shadow:
+    0 0 0 2px rgb(255 255 255 / 0.92),
+    0 2px 8px rgb(63 92 240 / 0.36);
+  transition:
+    left 110ms var(--ease-studio),
+    background-color 140ms ease,
+    box-shadow 140ms ease;
+}
+#tuner-readout[data-direction="in-tune"] #tuner-needle {
+  background: #16a34a;
+  box-shadow:
+    0 0 0 2px #ffffff,
+    0 0 12px rgb(22 163 74 / 0.55);
+}
+#tuner-readout[data-direction="flat"] #tuner-needle {
+  background: #d97706;
+  box-shadow:
+    0 0 0 2px #ffffff,
+    0 2px 8px rgb(217 119 6 / 0.35);
+}
+#tuner-readout[data-direction="sharp"] #tuner-needle {
+  background: #dc2626;
+  box-shadow:
+    0 0 0 2px #ffffff,
+    0 2px 8px rgb(220 38 38 / 0.35);
+}
+#tuner-dialog[data-in-tune="true"] .tuner-string-overlay [data-active="true"] path {
+  stroke: #22c55e;
+}
+#tuner-dialog[data-in-tune="true"] .tuner-string-overlay [data-active="true"] circle {
+  fill: #16a34a;
+}
+
+/* Pitch board refined elevation */
+.pitch-stage-board {
+  border: 1px solid var(--border-hairline);
+  box-shadow: var(--shadow-card);
+}
+.pitch-hero {
+  border: 1px solid rgb(22 32 64 / 0.09);
+  background: rgb(255 255 255 / 0.94);
+  box-shadow: 0 12px 32px -10px rgb(23 36 86 / 0.14);
+}
+.pitch-hero.has-reading {
+  border-color: rgb(63 92 240 / 0.28);
+}
+
+/* 5. Gallery-Grade Charts, Heatmap Month Axis & Interactive Tooltips */
+.chart-area {
+  pointer-events: none;
+}
+.chart-crosshair {
+  stroke: #c7d2fe;
+  stroke-width: 1.5;
+  stroke-dasharray: 4 4;
+  pointer-events: none;
+}
+.chart-point-group {
+  outline: none;
+  cursor: pointer;
+}
+.chart-point-group .observation {
+  transition: r 130ms ease, stroke-width 130ms ease, fill 130ms ease;
+}
+.chart-point-group.is-hovered .observation,
+.chart-point-group:focus-visible .observation {
+  fill: #243fc9;
+  stroke: #dbe4ff;
+  stroke-width: 4;
+}
+.chart-tooltip-box {
+  fill: #161b26;
+  filter: drop-shadow(0 6px 14px rgb(15 23 42 / 0.22));
+}
+.chart-tooltip-text {
+  fill: #ffffff;
+  font-size: 12px;
+  font-weight: 750;
+  font-variant-numeric: tabular-nums;
+}
+.chart-tooltip-sub {
+  fill: #a5b4fc;
+  font-size: 10.5px;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+}
+.heat-months {
+  display: grid;
+  grid-template-columns: repeat(12, minmax(0, 1fr));
+  gap: 6px;
+  margin-bottom: 6px;
+  font-size: 11px;
+  font-weight: 650;
+  color: #7c8599;
+}
+.heat-months span {
+  white-space: nowrap;
+  overflow: visible;
+}
+.review-hover-pill {
+  display: inline-flex;
+  align-items: center;
+  padding: 2px 10px;
+  border-radius: 999px;
+  background: #eef2ff;
+  color: #243fc9;
+  font-size: 11.5px;
+  font-weight: 750;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+.heat-cell {
+  position: relative;
+  transition: transform 130ms var(--ease-studio), filter 120ms ease;
+}
+.heat-cell:hover,
+.heat-cell:focus-visible {
+  transform: scale(1.22);
+  z-index: 2;
+}
+.bar-column .bar-svg rect {
+  fill: #8da2ff;
+  transition: fill 140ms ease;
+}
+.bar-column.is-today .bar-svg rect {
+  fill: #3f5cf0;
+}
+.bar-column.is-today span {
+  color: #243fc9;
+  font-weight: 800;
+}
+.bar-column.is-hovered .bar-svg rect,
+.bar-column:hover .bar-svg rect {
+  fill: #2943c4;
+}
+.bar-column.is-hovered strong {
+  color: #243fc9;
+}
+.review-grid .review-panel {
+  display: flex;
+  flex-direction: column;
+}
+.review-grid .week-bars {
+  flex: 1;
+  align-items: stretch;
+  margin-top: 16px;
+}
+.review-grid .bar-column {
+  justify-content: flex-end;
+}
+.review-grid .bar-track {
+  flex: 1;
+  min-height: 120px;
+  max-height: 248px;
+  height: auto;
+  border-radius: 10px;
+  background: #f2f5fc;
+}
+.review-grid .bar-svg {
+  width: 100%;
+  height: 100%;
+  display: block;
+}
+
+/* 6. Tactile Micro-Motion & CSS Anchor Sliding Indicator (Modern Web Guidance) */
+#position-dialog .position-choices {
+  position: relative;
+  border: 1px solid #e1e7f4;
+  background: #f1f4fb;
+}
+@supports (anchor-name: --active-focus-tab) and (position-anchor: --active-focus-tab) {
+  @media (prefers-reduced-motion: no-preference) {
+    .focus-primary-views::before {
+      content: "";
+      position: absolute;
+      z-index: 0;
+      pointer-events: none;
+      border-radius: 10px;
+      background: var(--accent);
+      border: 1.5px solid #2b45d2;
+      box-shadow: 0 2px 0 #2137a8;
+      position-anchor: --active-focus-tab;
+      top: anchor(top);
+      left: anchor(left);
+      width: anchor-size(width);
+      height: anchor-size(height);
+      opacity: 0;
+      transition:
+        left 220ms var(--ease-studio),
+        width 220ms var(--ease-studio),
+        top 220ms var(--ease-studio),
+        height 220ms var(--ease-studio),
+        opacity 140ms ease;
+    }
+    .focus-primary-views:has(.focus-view-btn[aria-pressed="true"])::before {
+      opacity: 1;
+    }
+    .focus-primary-views .focus-view-btn {
+      position: relative;
+      z-index: 1;
+    }
+    .focus-primary-views .focus-view-btn[aria-pressed="true"],
+    .focus-primary-views .focus-view-btn[aria-pressed="true"]:hover,
+    html[data-client="desktop"] .focus-primary-views .focus-view-btn[aria-pressed="true"],
+    html[data-client="desktop"] .focus-primary-views .focus-view-btn[aria-pressed="true"]:hover {
+      anchor-name: --active-focus-tab;
+      background: transparent;
+      border-color: transparent;
+      box-shadow: none;
+      color: #ffffff;
+    }
+
+    #position-dialog .position-choices::before {
+      content: "";
+      position: absolute;
+      z-index: 0;
+      pointer-events: none;
+      border-radius: 9px;
+      background: var(--accent);
+      border: 1.5px solid #2b45d2;
+      box-shadow: 0 2px 0 #2137a8;
+      position-anchor: --active-pos-tab;
+      top: anchor(top);
+      left: anchor(left);
+      width: anchor-size(width);
+      height: anchor-size(height);
+      transition:
+        left 210ms var(--ease-studio),
+        width 210ms var(--ease-studio),
+        top 210ms var(--ease-studio),
+        height 210ms var(--ease-studio);
+    }
+    #position-dialog .position-choices .button {
+      position: relative;
+      z-index: 1;
+    }
+    #position-dialog .position-choices .button[aria-pressed="true"],
+    #position-dialog .position-choices .button[aria-pressed="true"]:hover,
+    html[data-client="desktop"] #position-dialog .position-choices .button[aria-pressed="true"],
+    html[data-client="desktop"] #position-dialog .position-choices .button[aria-pressed="true"]:hover {
+      anchor-name: --active-pos-tab;
+      background: transparent;
+      border-color: transparent;
+      box-shadow: none;
+      color: #ffffff;
+    }
+  }
+}
+
+@supports (transition-timing-function: linear(0, 1)) {
+  @media (prefers-reduced-motion: no-preference) {
+    .button.primary,
+    .stage-pills a.button.secondary,
+    #tuner-dialog .tuner-string-status li {
+      transition-timing-function: linear(
+        0, 0.35 12%, 0.78 28%, 0.99 46%, 1.03 64%, 1.005 84%, 1
+      );
+    }
+  }
+}
+
+@media (max-width: 760px) {
+  .library-content .course-directory {
+    padding: 4px 12px 14px;
+    border-radius: 16px;
+  }
+  .heat-months {
+    font-size: 10px;
+    gap: 4px;
+  }
+  .review-grid .bar-track {
+    min-height: 96px;
+    max-height: 132px;
+  }
+  .focus-page .focus-utility-tools .focus-tool,
+  html[data-client="desktop"] .focus-page .focus-utility-tools .focus-tool {
+    background: #f5f7fc;
+    border: 1px solid #e6ebf6;
+    border-radius: 10px;
+  }
+}
